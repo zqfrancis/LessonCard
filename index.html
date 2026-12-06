@@ -105,6 +105,17 @@
       .status { font-size: .85rem; color: var(--ink-soft); margin-top: 10px; min-height: 1.3em; }
       .status.err { color: var(--stamp); }
 
+      /* ---------- report mode (opened from a submitted link) ---------- */
+      .report-bar { display: none; margin: 2px 2px 12px; }
+      body.report-mode .report-bar { display: block; }
+      body.report-mode form.card { display: none; }
+      body.report-mode .layout { grid-template-columns: minmax(0, 780px); justify-content: center; }
+      body.report-mode .preview-label { display: none; }
+      .report-bar-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+      .report-done { font-weight: 700; color: var(--accent); font-size: 1rem; }
+      .report-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      .report-hint { font-size: .82rem; color: var(--ink-soft); margin: 6px 0 0; }
+
       /* ---------- preview / paper card ---------- */
       section.preview-card { padding: 14px; background: var(--panel); }
       .preview-label { font-size: .8rem; font-weight: 600; color: var(--ink-soft); letter-spacing: .04em; margin: 2px 2px 10px; }
@@ -155,7 +166,7 @@
     <div class="wrap">
       <header class="top">
         <h1><span class="en">Lesson Card</span> · 课程报告</h1>
-        <p>照你原来的格式填写，右边实时预览，一键生成 PDF 发给学生或家长。</p>
+        <p>照你原来的格式填写，右边实时预览。点「提交」后生成报告：当前地址就是这份报告的链接，点开即是成品。</p>
       </header>
 
       <div class="layout">
@@ -242,7 +253,8 @@
           </div>
 
           <div class="actions">
-            <button type="button" class="btn primary" id="btnPdf">生成 PDF 报告</button>
+            <button type="button" class="btn primary" id="btnSubmit">提交 · 生成报告</button>
+            <button type="button" class="btn" id="btnPdf">生成 PDF 报告</button>
             <button type="button" class="btn" id="btnCopy">复制为文字</button>
             <button type="button" class="btn" id="btnSample">填入示例</button>
             <button type="button" class="btn" id="btnClear">清空</button>
@@ -252,6 +264,18 @@
 
         <section class="preview-card">
           <div class="preview-label">预览 · LESSON REPORT</div>
+          <div class="report-bar" id="reportBar">
+            <div class="report-bar-row">
+              <span class="report-done">报告已生成</span>
+              <div class="report-actions">
+                <button type="button" class="btn" id="btnPdf2">下载 PDF</button>
+                <button type="button" class="btn" id="btnCopy2">复制为文字</button>
+                <button type="button" class="btn" id="btnEdit">返回编辑</button>
+              </div>
+            </div>
+            <p class="report-hint">当前页面地址就是这份报告的永久链接——保存它或发给家长，点开就是这份报告。</p>
+            <div class="status" id="status2" role="status"></div>
+          </div>
           <div id="preview"></div>
         </section>
       </div>
@@ -352,6 +376,19 @@
             fields.lesson.value = parseInt(lesson, 10);
             filled.push("Lesson " + parseInt(lesson, 10));
           }
+
+          var lifts = get("lifts");
+          if (lifts) fields.lifts.value = lifts;
+          var runs = get("runs");
+          if (runs) fields.runs.value = runs;
+          var content = get("content");
+          if (content) fields.content.value = content;
+          var achieve = get("achieve");
+          if (achieve) fields.achieve.value = achieve;
+          var next = get("next");
+          if (next) fields.next.value = next;
+          var incident = get("incident");
+          if (incident) fields.incident.value = incident;
 
           if (filled.length) {
             setStatus("已从收入表带入：" + filled.join(" · ") + "，补上缆车、雪道和课程内容即可生成 PDF。");
@@ -458,9 +495,23 @@
         });
         render();
 
+        /* opened from a submitted report link -> show the finished report */
+        try {
+          var qs0 = window.location.search || "";
+          if (!qs0 && window.location.hash.indexOf("=") > 0) qs0 = "?" + window.location.hash.slice(1);
+          if (qs0 && new URLSearchParams(qs0).get("report") === "1") {
+            document.body.classList.add("report-mode");
+          }
+        } catch (e) {}
+
         function setStatus(msg, isErr) {
           statusEl.textContent = msg || "";
           statusEl.className = "status" + (isErr ? " err" : "");
+          var s2 = $("status2");
+          if (s2) {
+            s2.textContent = msg || "";
+            s2.className = "status" + (isErr ? " err" : "");
+          }
         }
 
         /* ---------- sample / clear ---------- */
@@ -500,6 +551,41 @@
           setStatus("");
         });
 
+        /* ---------- submit: bake the whole report into the link ---------- */
+        function buildParams(withReport) {
+          var p = new URLSearchParams();
+          function set(k, v) { if (v) p.set(k, v); }
+          set("season", fields.season.value);
+          set("mountain", fields.mountain.value);
+          set("duration", fields.duration.value);
+          set("date", fields.date.value);
+          set("lesson", fields.lesson.value.trim());
+          set("student", fields.student.value.trim());
+          set("sport", fields.sport.value);
+          set("lifts", fields.lifts.value.trim());
+          set("runs", fields.runs.value.trim());
+          set("content", fields.content.value.trim());
+          set("achieve", fields.achieve.value.trim());
+          set("next", fields.next.value.trim());
+          set("incident", fields.incident.value.trim());
+          if (withReport) p.set("report", "1");
+          return p.toString();
+        }
+
+        $("btnSubmit").addEventListener("click", function () {
+          try { history.replaceState(null, "", "?" + buildParams(true)); } catch (e) {}
+          document.body.classList.add("report-mode");
+          render();
+          window.scrollTo(0, 0);
+          setStatus("报告已生成，当前地址就是这份报告的链接。");
+        });
+
+        $("btnEdit").addEventListener("click", function () {
+          document.body.classList.remove("report-mode");
+          try { history.replaceState(null, "", "?" + buildParams(false)); } catch (e) {}
+          setStatus("");
+        });
+
         /* ---------- plain-text copy ---------- */
         function plainText(d) {
           var lines = [];
@@ -532,7 +618,7 @@
           return lines.join("\n");
         }
 
-        $("btnCopy").addEventListener("click", function () {
+        function copyText() {
           var text = plainText(data());
           function done() { setStatus("已复制成文字，可以直接粘贴到微信或备忘录。"); }
           function fail() { setStatus("复制失败，请手动从预览里选取文字。", true); }
@@ -545,10 +631,12 @@
             try { document.execCommand("copy"); done(); } catch (e) { fail(); }
             document.body.removeChild(ta);
           }
-        });
+        }
+        $("btnCopy").addEventListener("click", copyText);
+        $("btnCopy2").addEventListener("click", copyText);
 
         /* ---------- PDF ---------- */
-        $("btnPdf").addEventListener("click", function () {
+        function generatePDF() {
           var btn = $("btnPdf");
           if (typeof html2pdf === "undefined") {
             setStatus("PDF 组件没能加载（可能断网了），检查网络后刷新页面再试。", true);
@@ -577,7 +665,9 @@
             .then(function () { setStatus("PDF 已生成并开始下载：" + filename); })
             .catch(function () { setStatus("生成 PDF 时出错了，再试一次；还不行就用「复制为文字」。", true); })
             .then(function () { btn.disabled = false; });
-        });
+        }
+        $("btnPdf").addEventListener("click", generatePDF);
+        $("btnPdf2").addEventListener("click", generatePDF);
       })();
     </script>
   </body>
