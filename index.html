@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Lesson Card · 课程报告</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+      :root {
+        --bg: #eef1ee;
+        --panel: #ffffff;
+        --ink: #1c2420;
+        --ink-soft: #4c5a53;
+        --line: #d5dcd6;
+        --field-bg: #f7f9f7;
+        --accent: #1e5c46;
+        --accent-ink: #ffffff;
+        --accent-soft: #e3efe9;
+        --stamp: #b3372c;
+        --stamp-green: #2e7d4f;
+        --paper: #fdfcf8;
+        --paper-ink: #23211c;
+        --paper-soft: #5c574c;
+        --paper-line: #ddd6c6;
+        --shadow: 0 10px 30px rgba(28, 36, 32, .10), 0 2px 6px rgba(28, 36, 32, .06);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141917;
+          --panel: #1d2421;
+          --ink: #e8edea;
+          --ink-soft: #a7b5ad;
+          --line: #333e38;
+          --field-bg: #232b27;
+          --accent: #3d9c77;
+          --accent-ink: #0e1a14;
+          --accent-soft: #22362d;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .3);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, select, input, textarea { font: inherit; color: inherit; }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 18px 48px; }
+
+      header.top { margin: 6px 0 20px; }
+      header.top h1 {
+        margin: 0; font-size: 1.55rem; font-weight: 700; letter-spacing: .01em;
+        font-family: Georgia, "Songti SC", "Noto Serif SC", serif;
+      }
+      header.top h1 .en { color: var(--accent); }
+      header.top p { margin: 4px 0 0; color: var(--ink-soft); font-size: .92rem; }
+
+      .layout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 22px; align-items: start; }
+      @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+      /* ---------- form ---------- */
+      form.card, section.preview-card {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+        box-shadow: var(--shadow);
+      }
+      form.card { padding: 20px 20px 16px; }
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+      @media (max-width: 640px) { .row3 { grid-template-columns: 1fr; } }
+      @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
+      .field { margin-bottom: 14px; }
+      .field label {
+        display: block; font-size: .82rem; font-weight: 600; color: var(--ink-soft);
+        margin-bottom: 5px; letter-spacing: .02em;
+      }
+      .field label .opt { font-weight: 400; }
+      .field input[type="text"], .field input[type="date"], .field input[type="number"],
+      .field select, .field textarea {
+        width: 100%; background: var(--field-bg); border: 1px solid var(--line);
+        border-radius: 6px; padding: 8px 10px; font-size: .95rem;
+      }
+      .field textarea { min-height: 64px; resize: vertical; line-height: 1.6; }
+      .field textarea.tall { min-height: 96px; }
+      .field input:focus, .field select:focus, .field textarea:focus {
+        outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent;
+      }
+      .hint { font-size: .78rem; color: var(--ink-soft); margin-top: 4px; }
+
+      .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+      .btn {
+        border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+        border-radius: 6px; padding: 8px 16px; cursor: pointer; font-weight: 600; font-size: .92rem;
+        min-height: 2.75rem;
+      }
+      .btn:active { transform: translateY(1px); }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); flex: 1 1 200px; font-size: 1rem; }
+      .btn.primary:disabled { opacity: .55; cursor: wait; }
+      .status { font-size: .85rem; color: var(--ink-soft); margin-top: 10px; min-height: 1.3em; }
+      .status.err { color: var(--stamp); }
+
+      /* ---------- preview / paper card ---------- */
+      section.preview-card { padding: 14px; background: var(--panel); }
+      .preview-label { font-size: .8rem; font-weight: 600; color: var(--ink-soft); letter-spacing: .04em; margin: 2px 2px 10px; }
+
+      .paper {
+        background: var(--paper); color: var(--paper-ink);
+        border: 1px solid var(--paper-line); border-radius: 4px;
+        padding: 34px 36px 30px; position: relative;
+        font-family: Georgia, "Songti SC", "Noto Serif SC", "PingFang SC", serif;
+        box-shadow: 0 1px 3px rgba(35, 33, 28, .08);
+      }
+      .paper::before {
+        content: ""; position: absolute; inset: 8px; border: 1px solid var(--paper-line);
+        border-radius: 2px; pointer-events: none; opacity: .6;
+      }
+      .paper .p-head { text-align: center; border-bottom: 2px solid var(--paper-ink); padding-bottom: 12px; margin-bottom: 18px; }
+      .paper .p-kicker { font-size: .72rem; letter-spacing: .34em; color: var(--paper-soft); text-transform: uppercase; font-family: -apple-system, "PingFang SC", sans-serif; }
+      .paper .p-title { font-size: 1.5rem; font-weight: 700; margin-top: 4px; }
+      .paper .p-date { font-size: 1.02rem; margin-top: 2px; }
+      .paper .p-date .lesson-no { color: var(--stamp); font-weight: 700; }
+      .paper .p-student { font-size: .95rem; color: var(--paper-soft); margin-top: 2px; }
+      .paper .p-context { font-size: .9rem; color: var(--paper-soft); margin-top: 2px; }
+      .paper .p-sec { margin-bottom: 15px; font-size: .98rem; }
+      .paper .p-sec .lbl { font-weight: 700; }
+      .paper .p-sec p { margin: 0; white-space: pre-wrap; }
+      .paper ul.p-list { margin: 2px 0 0; padding-left: 1.25em; }
+      .paper ul.p-list li { margin: 2px 0; }
+      .paper .p-foot {
+        margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--paper-line);
+        display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap;
+      }
+      .paper .p-incident { font-size: .98rem; }
+      .paper .p-incident .lbl { font-weight: 700; }
+      .paper .stamp {
+        border: 2px solid var(--stamp-green); color: var(--stamp-green); border-radius: 4px;
+        padding: 3px 10px; font-weight: 700; letter-spacing: .18em; font-size: .85rem;
+        transform: rotate(-4deg); font-family: -apple-system, "PingFang SC", sans-serif;
+        white-space: nowrap;
+      }
+      .paper .empty { color: #a39c8a; }
+
+      /* off-screen sheet used only for PDF rendering */
+      #pdfSheet { position: fixed; left: -10000px; top: 0; width: 720px; }
+      #pdfSheet .paper { box-shadow: none; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <h1><span class="en">Lesson Card</span> · 课程报告</h1>
+        <p>照你原来的格式填写，右边实时预览，一键生成 PDF 发给学生或家长。</p>
+      </header>
+
+      <div class="layout">
+        <form class="card" id="lessonForm" autocomplete="off">
+          <div class="row3">
+            <div class="field">
+              <label for="fSeason">雪季</label>
+              <select id="fSeason">
+                <option value="24/25 雪季">24/25 雪季</option>
+                <option value="25/26 雪季">25/26 雪季</option>
+                <option value="26/27 雪季" selected>26/27 雪季</option>
+                <option value="27/28 雪季">27/28 雪季</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fMountain">雪山</label>
+              <select id="fMountain">
+                <option value="">请选择雪山</option>
+                <option value="Grouse Mountain">Grouse Mountain</option>
+                <option value="Whistler Blackcomb">Whistler Blackcomb</option>
+                <option value="Cypress Mountain">Cypress Mountain</option>
+                <option value="Mt Seymour">Mt Seymour</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fDuration">课程时长</label>
+              <select id="fDuration">
+                <option value="">请选择时长</option>
+                <option value="半天 Half Day">半天 Half Day</option>
+                <option value="全天 Full Day">全天 Full Day</option>
+                <option value="2 小时">2 小时</option>
+                <option value="3 小时">3 小时</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="fDate">日期</label>
+              <input type="date" id="fDate" />
+            </div>
+            <div class="field">
+              <label for="fLesson">课次 Lesson</label>
+              <input type="number" id="fLesson" min="1" step="1" placeholder="如 3" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="fStudent">学生姓名 <span class="opt">（可选）</span></label>
+              <input type="text" id="fStudent" placeholder="如 Vincent" />
+            </div>
+            <div class="field">
+              <label for="fSport">项目 <span class="opt">（可选）</span></label>
+              <select id="fSport">
+                <option value="">不注明</option>
+                <option value="双板 Ski">双板 Ski</option>
+                <option value="单板 Snowboard">单板 Snowboard</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="fLifts">使用缆车</label>
+            <input type="text" id="fLifts" placeholder="如 Greenway Chair, Eagles Express, Olympic Express" />
+          </div>
+          <div class="field">
+            <label for="fRuns">雪道</label>
+            <input type="text" id="fRuns" placeholder="如 Cut, Haven's Sake, Expo, Peak — 黑道" />
+          </div>
+          <div class="field">
+            <label for="fContent">课程内容</label>
+            <textarea id="fContent" class="tall" placeholder="一行一条，生成时自动变成要点列表"></textarea>
+            <div class="hint">一行一条；行首的「-」「・」可写可不写。</div>
+          </div>
+          <div class="field">
+            <label for="fAchieve">成就</label>
+            <textarea id="fAchieve" placeholder="如 解锁 Peak 黑道，平行式陡坡滑行"></textarea>
+          </div>
+          <div class="field">
+            <label for="fNext">下一阶段练习</label>
+            <textarea id="fNext" placeholder="如 强化陡坡平行式转弯，更多横滑降练习"></textarea>
+          </div>
+          <div class="field">
+            <label for="fIncident">事故记录</label>
+            <input type="text" id="fIncident" value="无事故。" />
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn primary" id="btnPdf">生成 PDF 报告</button>
+            <button type="button" class="btn" id="btnCopy">复制为文字</button>
+            <button type="button" class="btn" id="btnSample">填入示例</button>
+            <button type="button" class="btn" id="btnClear">清空</button>
+          </div>
+          <div class="status" id="status" role="status"></div>
+        </form>
+
+        <section class="preview-card">
+          <div class="preview-label">预览 · LESSON REPORT</div>
+          <div id="preview"></div>
+        </section>
+      </div>
+    </div>
+
+    <div id="pdfSheet" aria-hidden="true"></div>
+
+    <script>
+      (function () {
+        var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+        var $ = function (id) { return document.getElementById(id); };
+        var fields = {
+          season: $("fSeason"), mountain: $("fMountain"), duration: $("fDuration"),
+          date: $("fDate"), lesson: $("fLesson"), student: $("fStudent"), sport: $("fSport"),
+          lifts: $("fLifts"), runs: $("fRuns"), content: $("fContent"),
+          achieve: $("fAchieve"), next: $("fNext"), incident: $("fIncident")
+        };
+        var statusEl = $("status");
+
+        function todayISO() {
+          var d = new Date();
+          var m = String(d.getMonth() + 1).padStart(2, "0");
+          var day = String(d.getDate()).padStart(2, "0");
+          return d.getFullYear() + "-" + m + "-" + day;
+        }
+        fields.date.value = todayISO();
+
+        /* ---------- prefill from link (Instructor Income 表格每行链接带入) ---------- */
+        function applyParams() {
+          var qs = window.location.search || "";
+          if (!qs && window.location.hash.indexOf("=") > 0) qs = "?" + window.location.hash.slice(1);
+          if (!qs) return;
+          var q;
+          try { q = new URLSearchParams(qs); } catch (e) { return; }
+          function get() {
+            for (var i = 0; i < arguments.length; i++) {
+              var v = q.get(arguments[i]);
+              if (v) return v.trim();
+            }
+            return "";
+          }
+          var filled = [];
+
+          var student = get("student", "name");
+          if (student) { fields.student.value = student; filled.push(student); }
+
+          var sport = get("sport", "type");
+          if (sport) {
+            var s = sport.toLowerCase();
+            if (s.indexOf("单板") >= 0 || s.indexOf("snowboard") >= 0) { fields.sport.value = "单板 Snowboard"; filled.push("单板"); }
+            else if (s.indexOf("双板") >= 0 || s.indexOf("ski") >= 0) { fields.sport.value = "双板 Ski"; filled.push("双板"); }
+          }
+
+          var mountain = get("mountain", "location", "place");
+          if (mountain) {
+            var m = mountain.toLowerCase();
+            if (m.indexOf("grouse") >= 0) { fields.mountain.value = "Grouse Mountain"; filled.push("Grouse"); }
+            else if (m.indexOf("whistler") >= 0) { fields.mountain.value = "Whistler Blackcomb"; filled.push("Whistler"); }
+            else if (m.indexOf("cypress") >= 0) { fields.mountain.value = "Cypress Mountain"; filled.push("Cypress"); }
+            else if (m.indexOf("seymour") >= 0) { fields.mountain.value = "Mt Seymour"; filled.push("Seymour"); }
+          }
+
+          var duration = get("duration", "length");
+          if (duration) {
+            var du = duration.toLowerCase();
+            if (du.indexOf("半天") >= 0 || du.indexOf("half") >= 0) { fields.duration.value = "半天 Half Day"; filled.push("半天"); }
+            else if (du.indexOf("全天") >= 0 || du.indexOf("full") >= 0) { fields.duration.value = "全天 Full Day"; filled.push("全天"); }
+            else if (du.indexOf("2") >= 0) { fields.duration.value = "2 小时"; filled.push("2 小时"); }
+            else if (du.indexOf("3") >= 0) { fields.duration.value = "3 小时"; filled.push("3 小时"); }
+          }
+
+          var date = get("date");
+          if (date) {
+            var iso = "";
+            if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+              iso = date;
+            } else {
+              var parsed = new Date(date);
+              if (!isNaN(parsed.getTime())) {
+                var mm = String(parsed.getMonth() + 1).padStart(2, "0");
+                var dd = String(parsed.getDate()).padStart(2, "0");
+                iso = parsed.getFullYear() + "-" + mm + "-" + dd;
+              }
+            }
+            if (iso) { fields.date.value = iso; filled.push(fmtDate(iso)); }
+          }
+
+          var season = get("season");
+          if (season) {
+            for (var i = 0; i < fields.season.options.length; i++) {
+              var ov = fields.season.options[i].value;
+              if (ov === season || ov.indexOf(season) >= 0) { fields.season.value = ov; break; }
+            }
+          }
+
+          var lesson = get("lesson", "no");
+          if (lesson && !isNaN(parseInt(lesson, 10))) {
+            fields.lesson.value = parseInt(lesson, 10);
+            filled.push("Lesson " + parseInt(lesson, 10));
+          }
+
+          if (filled.length) {
+            setStatus("已从收入表带入：" + filled.join(" · ") + "，补上缆车、雪道和课程内容即可生成 PDF。");
+          }
+        }
+        applyParams();
+
+        function esc(s) {
+          return String(s == null ? "" : s)
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function fmtDate(iso) {
+          if (!iso) return "";
+          var p = iso.split("-");
+          if (p.length !== 3) return iso;
+          var y = parseInt(p[0], 10), m = parseInt(p[1], 10), d = parseInt(p[2], 10);
+          if (!y || m < 1 || m > 12 || !d) return iso;
+          return MONTHS[m - 1] + " " + d + ", " + y;
+        }
+
+        function contentLines(text) {
+          return String(text || "").split(/\r?\n/)
+            .map(function (l) { return l.replace(/^\s*[-•・·*]\s*/, "").trim(); })
+            .filter(function (l) { return l.length > 0; });
+        }
+
+        function data() {
+          return {
+            season: fields.season.value,
+            mountain: fields.mountain.value,
+            duration: fields.duration.value,
+            dateText: fmtDate(fields.date.value),
+            dateISO: fields.date.value || "",
+            lesson: fields.lesson.value.trim(),
+            student: fields.student.value.trim(),
+            sport: fields.sport.value,
+            lifts: fields.lifts.value.trim(),
+            runs: fields.runs.value.trim(),
+            content: contentLines(fields.content.value),
+            achieve: fields.achieve.value.trim(),
+            next: fields.next.value.trim(),
+            incident: fields.incident.value.trim()
+          };
+        }
+
+        function valOrEmpty(v) {
+          return v ? esc(v) : '<span class="empty">—</span>';
+        }
+
+        function paperHTML(d) {
+          var h = "";
+          h += '<div class="paper">';
+          h += '<div class="p-head">';
+          h += '<div class="p-kicker">Lesson Report</div>';
+          h += '<div class="p-title">课程报告</div>';
+          h += '<div class="p-date">' + (d.dateText ? esc(d.dateText) : '<span class="empty">日期未填</span>');
+          if (d.lesson) h += ' &nbsp;·&nbsp; <span class="lesson-no">Lesson ' + esc(d.lesson) + "</span>";
+          h += "</div>";
+          var meta = [];
+          if (d.student) meta.push("学生：" + esc(d.student));
+          if (d.sport) meta.push(esc(d.sport));
+          if (meta.length) h += '<div class="p-student">' + meta.join(" &nbsp;·&nbsp; ") + "</div>";
+          var ctx = [];
+          if (d.season) ctx.push(esc(d.season));
+          if (d.mountain) ctx.push(esc(d.mountain));
+          if (d.duration) ctx.push(esc(d.duration));
+          if (ctx.length) h += '<div class="p-context">' + ctx.join(" &nbsp;·&nbsp; ") + "</div>";
+          h += "</div>";
+
+          h += '<div class="p-sec"><p><span class="lbl">使用缆车：</span>' + valOrEmpty(d.lifts) + "</p></div>";
+          h += '<div class="p-sec"><p><span class="lbl">雪道：</span>' + valOrEmpty(d.runs) + "</p></div>";
+
+          h += '<div class="p-sec"><p><span class="lbl">课程内容：</span></p>';
+          if (d.content.length) {
+            h += '<ul class="p-list">';
+            d.content.forEach(function (l) { h += "<li>" + esc(l) + "</li>"; });
+            h += "</ul>";
+          } else {
+            h += '<p><span class="empty">—</span></p>';
+          }
+          h += "</div>";
+
+          h += '<div class="p-sec"><p><span class="lbl">成就：</span>' + valOrEmpty(d.achieve) + "</p></div>";
+          h += '<div class="p-sec"><p><span class="lbl">下一阶段练习：</span>' + valOrEmpty(d.next) + "</p></div>";
+
+          h += '<div class="p-foot"><div class="p-incident"><span class="lbl">事故记录：</span>' + valOrEmpty(d.incident) + "</div>";
+          if (d.incident === "无事故。" || d.incident === "无事故") {
+            h += '<div class="stamp">无事故</div>';
+          }
+          h += "</div>";
+          h += "</div>";
+          return h;
+        }
+
+        function render() {
+          $("preview").innerHTML = paperHTML(data());
+        }
+
+        Object.keys(fields).forEach(function (k) {
+          fields[k].addEventListener("input", render);
+          fields[k].addEventListener("change", render);
+        });
+        render();
+
+        function setStatus(msg, isErr) {
+          statusEl.textContent = msg || "";
+          statusEl.className = "status" + (isErr ? " err" : "");
+        }
+
+        /* ---------- sample / clear ---------- */
+        $("btnSample").addEventListener("click", function () {
+          fields.season.value = "25/26 雪季";
+          fields.mountain.value = "Grouse Mountain";
+          fields.duration.value = "全天 Full Day";
+          fields.date.value = "2026-03-28";
+          fields.lesson.value = "3";
+          fields.student.value = "";
+          fields.sport.value = "";
+          fields.lifts.value = "Greenway Chair, Eagles Express, Olympic Express";
+          fields.runs.value = "Cut, Haven's Sake, Expo, Peak — 黑道";
+          fields.content.value = "抬山上脚练习，重心放山下脚\n蓝道轴转横滑降，上半弯时候重心向前，让板子自己转向山下，然后转腿完成转弯";
+          fields.achieve.value = "解锁 Peak 黑道，平行式陡坡滑行";
+          fields.next.value = "强化陡坡平行式转弯，更多横滑降练习";
+          fields.incident.value = "无事故。";
+          render();
+          setStatus("已填入你 2026-03-28 那张示例卡，改完即可生成 PDF。");
+        });
+
+        $("btnClear").addEventListener("click", function () {
+          fields.season.value = "26/27 雪季";
+          fields.mountain.value = "";
+          fields.duration.value = "";
+          fields.date.value = todayISO();
+          fields.lesson.value = "";
+          fields.student.value = "";
+          fields.sport.value = "";
+          fields.lifts.value = "";
+          fields.runs.value = "";
+          fields.content.value = "";
+          fields.achieve.value = "";
+          fields.next.value = "";
+          fields.incident.value = "无事故。";
+          render();
+          setStatus("");
+        });
+
+        /* ---------- plain-text copy ---------- */
+        function plainText(d) {
+          var lines = [];
+          var head = d.dateText || "";
+          if (d.lesson) head += (head ? ". " : "") + "Lesson " + d.lesson;
+          if (head) lines.push(head);
+          if (d.student || d.sport) {
+            var meta = [];
+            if (d.student) meta.push("学生：" + d.student);
+            if (d.sport) meta.push(d.sport);
+            lines.push(meta.join(" · "));
+          }
+          if (d.season || d.mountain || d.duration) {
+            var ctx = [];
+            if (d.season) ctx.push(d.season);
+            if (d.mountain) ctx.push(d.mountain);
+            if (d.duration) ctx.push(d.duration);
+            lines.push(ctx.join(" · "));
+          }
+          lines.push("使用缆车：" + d.lifts);
+          lines.push("雪道：" + d.runs);
+          lines.push("课程内容：");
+          d.content.forEach(function (l) { lines.push("-" + l); });
+          lines.push("");
+          lines.push("成就：" + d.achieve);
+          lines.push("");
+          lines.push("下一阶段练习：" + d.next);
+          lines.push("");
+          lines.push(d.incident ? "事故记录：" + d.incident : "");
+          return lines.join("\n");
+        }
+
+        $("btnCopy").addEventListener("click", function () {
+          var text = plainText(data());
+          function done() { setStatus("已复制成文字，可以直接粘贴到微信或备忘录。"); }
+          function fail() { setStatus("复制失败，请手动从预览里选取文字。", true); }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, fail);
+          } else {
+            var ta = document.createElement("textarea");
+            ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+            document.body.appendChild(ta); ta.select();
+            try { document.execCommand("copy"); done(); } catch (e) { fail(); }
+            document.body.removeChild(ta);
+          }
+        });
+
+        /* ---------- PDF ---------- */
+        $("btnPdf").addEventListener("click", function () {
+          var btn = $("btnPdf");
+          if (typeof html2pdf === "undefined") {
+            setStatus("PDF 组件没能加载（可能断网了），检查网络后刷新页面再试。", true);
+            return;
+          }
+          var d = data();
+          var sheet = $("pdfSheet");
+          sheet.innerHTML = paperHTML(d);
+          var nameParts = ["lesson-report"];
+          if (d.dateISO) nameParts.push(d.dateISO);
+          if (d.mountain) nameParts.push(d.mountain.split(" ")[0].toLowerCase());
+          if (d.student) nameParts.push(d.student);
+          if (d.lesson) nameParts.push("lesson" + d.lesson);
+          var filename = nameParts.join("-") + ".pdf";
+
+          btn.disabled = true;
+          setStatus("正在生成 PDF…");
+          var opt = {
+            margin: [12, 12, 12, 12],
+            filename: filename,
+            image: { type: "jpeg", quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+          };
+          html2pdf().set(opt).from(sheet).save()
+            .then(function () { setStatus("PDF 已生成并开始下载：" + filename); })
+            .catch(function () { setStatus("生成 PDF 时出错了，再试一次；还不行就用「复制为文字」。", true); })
+            .then(function () { btn.disabled = false; });
+        });
+      })();
+    </script>
+  </body>
+</html>
