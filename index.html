@@ -232,7 +232,8 @@
           </div>
           <div class="field">
             <label for="fRuns">雪道</label>
-            <input type="text" id="fRuns" placeholder="如 Cut, Haven's Sake, Expo, Peak — 黑道" />
+            <textarea id="fRuns" placeholder="一行一条，回车换行，如：&#10;绿道：Cut, Haven's Sake&#10;蓝道：Expo&#10;黑道：Peak"></textarea>
+            <div class="hint">回车换行，一行一条，绿道、蓝道、黑道分开写。</div>
           </div>
           <div class="field">
             <label for="fContent">课程内容</label>
@@ -429,6 +430,7 @@
             sport: fields.sport.value,
             lifts: fields.lifts.value.trim(),
             runs: fields.runs.value.trim(),
+            runsLines: contentLines(fields.runs.value),
             content: contentLines(fields.content.value),
             achieve: fields.achieve.value.trim(),
             next: fields.next.value.trim(),
@@ -461,7 +463,14 @@
           h += "</div>";
 
           h += '<div class="p-sec"><p><span class="lbl">使用缆车：</span>' + valOrEmpty(d.lifts) + "</p></div>";
-          h += '<div class="p-sec"><p><span class="lbl">雪道：</span>' + valOrEmpty(d.runs) + "</p></div>";
+          if (d.runsLines.length > 1) {
+            h += '<div class="p-sec"><p><span class="lbl">雪道：</span></p>';
+            h += '<ul class="p-list">';
+            d.runsLines.forEach(function (l) { h += "<li>" + esc(l) + "</li>"; });
+            h += "</ul></div>";
+          } else {
+            h += '<div class="p-sec"><p><span class="lbl">雪道：</span>' + valOrEmpty(d.runs) + "</p></div>";
+          }
 
           h += '<div class="p-sec"><p><span class="lbl">课程内容：</span></p>';
           if (d.content.length) {
@@ -524,7 +533,7 @@
           fields.student.value = "";
           fields.sport.value = "";
           fields.lifts.value = "Greenway Chair, Eagles Express, Olympic Express";
-          fields.runs.value = "Cut, Haven's Sake, Expo, Peak — 黑道";
+          fields.runs.value = "绿道：Cut, Haven's Sake\n蓝道：Expo\n黑道：Peak";
           fields.content.value = "抬山上脚练习，重心放山下脚\n蓝道轴转横滑降，上半弯时候重心向前，让板子自己转向山下，然后转腿完成转弯";
           fields.achieve.value = "解锁 Peak 黑道，平行式陡坡滑行";
           fields.next.value = "强化陡坡平行式转弯，更多横滑降练习";
