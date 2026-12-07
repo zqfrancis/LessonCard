@@ -186,6 +186,39 @@
       .diff-d { color: #1c1c1c; }
       .diff-u { color: #8a8578; }
 
+      /* ---------- lift dropdown (multi-select, collapsed by default) ---------- */
+      .lift-select { position: relative; margin-bottom: 8px; }
+      .lift-toggle {
+        width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        background: var(--field-bg); border: 1px solid var(--line); border-radius: 6px;
+        padding: 8px 10px; cursor: pointer; text-align: left; font-size: .95rem;
+      }
+      .lift-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+      .lift-toggle .lt-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .lift-toggle .lt-label.placeholder { color: var(--ink-soft); }
+      .lift-toggle .lt-caret { flex: none; color: var(--ink-soft); font-size: .8rem; transition: transform .15s ease; }
+      .lift-select.open .lt-caret { transform: rotate(180deg); }
+      @media (prefers-reduced-motion: reduce) { .lift-toggle .lt-caret { transition: none; } }
+      .lift-panel {
+        display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 40;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+        box-shadow: var(--shadow); max-height: 300px; overflow-y: auto; padding: 8px;
+      }
+      .lift-select.open .lift-panel { display: block; }
+      .lift-panel .picker-group { margin-bottom: 6px; }
+      .lift-panel .picker-group:last-child { margin-bottom: 0; }
+      .lift-panel .picker-hint { margin: 2px 4px; }
+      .lift-item {
+        display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+        background: transparent; border: none; border-radius: 5px; padding: 7px 8px;
+        cursor: pointer; font-size: .92rem; color: var(--ink);
+      }
+      .lift-item:hover { background: var(--field-bg); }
+      .lift-item .check { flex: none; width: 1em; color: var(--accent); font-weight: 700; visibility: hidden; }
+      .lift-item[aria-pressed="true"] { font-weight: 600; }
+      .lift-item[aria-pressed="true"] .check { visibility: visible; }
+      .lift-item .chip-note { font-size: .75rem; color: var(--ink-soft); font-weight: 400; }
+
       /* off-screen sheet used only for image rendering */
       #imgSheet { position: fixed; left: -10000px; top: 0; width: 720px; }
       #imgSheet .paper { box-shadow: none; }
@@ -275,10 +308,16 @@
             </div>
           </div>
           <div class="field">
-            <label for="fLifts">使用缆车</label>
-            <div class="picker" id="liftPicker"></div>
+            <label id="liftLabel">使用缆车</label>
+            <div class="lift-select" id="liftSelect">
+              <button type="button" class="lift-toggle" id="liftToggle" aria-haspopup="true" aria-expanded="false" aria-labelledby="liftLabel liftToggleText">
+                <span class="lt-label placeholder" id="liftToggleText">先选雪山</span>
+                <span class="lt-caret" aria-hidden="true">▾</span>
+              </button>
+              <div class="lift-panel" id="liftPanel"></div>
+            </div>
             <input type="text" id="fLifts" placeholder="列表里没有的缆车，在这里手动补充" />
-            <div class="hint">先选雪山，缆车会按区域分组列出，点选可多选；没有的可以手动补。</div>
+            <div class="hint">先选雪山，再点开下拉菜单按区域选缆车，可多选；没有的可以手动补。</div>
           </div>
           <div class="field">
             <label for="fRuns">雪道</label>
@@ -579,17 +618,16 @@
             { group: "Whistler 一侧", lifts: [
               { n: "Whistler Village Gondola", note: "上山交通", r: { g: ["Roundhouse Run", "Upper Olympic", "Olympic", "Pony Trail", "Matthew's Traverse", "Expressway", "Lower Olympic", "Village Run", "Lower Whiskey Jack", "Upper Whiskey Jack", "Fitz"], b: ["Mainline", "Franz's"] } },
               { n: "Creekside Gondola", r: { g: ["Expressway", "Green Line", "Upper Green Line"], b: ["Upper Kadenwood Trail", "Kadenwood", "Lower Kadenwood Trail", "Kadenwood Ski Out"] } },
-              { n: "Big Red Express", r: { g: ["Expressway"], b: ["Franz's"], k: ["Franz's Meadows"] } },
+              { n: "Big Red Express", r: { g: ["Expressway", "Bear Cub"], b: ["Franz's"], k: ["Franz's Meadows"] } },
               { n: "Fitzsimmons Express", r: { g: ["Village Run", "Lower Olympic", "Olympic", "Pony Trail", "Fitz"], b: ["Mainline", "Lower Straight Shot"] } },
               { n: "Garbanzo Express", r: { b: ["GS Run", "Jolly Green Giant", "Gear Jammer", "Rock N'Roll", "Tokum", "Grub Stake"], k: ["Dave Murray Downhill", "Raven", "Wild Card"] } },
               { n: "Peak Express", r: { g: ["Peak Traverse"], b: ["Peak to Creek"], k: ["The Saddle", "Shale Slope", "Shale Chute", "West Bowl", "West Ridge", "Little Whistler"], d: ["Husume"] } },
               { n: "Harmony 6 Express", r: { b: ["Harmony Piste", "Harmony Ridge"], k: ["Little Whistler"] } },
               { n: "Symphony Express", r: { b: ["Symphony Bowl Easy Exit"], k: ["Symphony Glades", "Sun Bowl", "Rhapsody Bowl", "Flute Shoulder"] } },
               { n: "Emerald 6 Express", r: { g: ["Sunset Boulevard", "Sunnyside Up", "Green Line"], b: ["Emerald Forest", "Green Acres", "Roundhouse Roll"] } },
-              { n: "Franz's Chair", r: { b: ["Franz's"], k: ["Franz's Meadows"] } },
+              { n: "Franz's Chair", r: { g: ["Papoose"], b: ["Franz's"], k: ["Franz's Meadows"] } },
               { n: "Olympic Chair", r: { g: ["Upper Olympic", "Olympic", "Lower Olympic"] } },
-              { n: "Magic Chair", r: { g: ["Papoose", "Bear Cub", "Never Ever Flats"] } },
-              { n: "Catskinner Express", r: { g: ["Catskinner Road", "Catskinner Traverse"], k: ["Catskinner"] } },
+              { n: "Never Ever Flats Carpet", r: { g: ["Never Ever Flats"] } },
               { n: "Kadenwood Gondola", r: { b: ["Kadenwood", "Upper Kadenwood Trail", "Lower Kadenwood Trail", "Kadenwood Ski Out"] } },
               { n: "Peak 2 Peak Gondola", note: "连接缆车", r: {} }
             ] },
@@ -601,6 +639,8 @@
               { n: "7th Heaven Express", r: { g: ["7th Avenue"], b: ["Cloud Nine"], k: ["Xhiggy's Meadow", "7th Heaven Avenue Glades", "Arthur's Choice", "Lakeside Bowl"] } },
               { n: "Showcase Quad / T-Bar", r: { k: ["Showcase", "Showcase Bowl", "Showcase Traverse"] } },
               { n: "Crystal Ridge Express", r: { g: ["Crystal Road"], b: ["Crystal Glide", "Crystal Traverse", "Ridge Runner", "Ridge Run"] } },
+              { n: "Catskinner Express", r: { g: ["Catskinner Road", "Catskinner Traverse", "Easy Out", "Over Easy"], k: ["Catskinner"] } },
+              { n: "Magic Chair", r: { g: ["Yellow Brick Road"] } },
               { n: "Blackcomb Kids Carpet", r: { g: ["Blackcomb Kids Centre"] } }
             ] }
           ],
@@ -686,21 +726,37 @@
         }
 
         function buildLiftPicker() {
-          var box = $("liftPicker");
+          var panel = $("liftPanel");
+          var label = $("liftToggleText");
           var groups = LIFT_DATA[fields.mountain.value];
           if (!groups) {
-            box.innerHTML = '<p class="picker-hint">先选雪山，这里会按区域列出缆车，点选可多选。</p>';
+            label.textContent = "先选雪山，再选缆车";
+            label.classList.add("placeholder");
+            panel.innerHTML = '<p class="picker-hint">先选雪山，这里会按区域列出缆车，点选可多选。</p>';
             return;
+          }
+          var chosen = [];
+          groups.forEach(function (g) {
+            g.lifts.forEach(function (lift) {
+              if (selectedLifts[lift.n]) chosen.push(lift.n);
+            });
+          });
+          if (chosen.length) {
+            label.textContent = chosen.join(", ");
+            label.classList.remove("placeholder");
+          } else {
+            label.textContent = "点开选择缆车（可多选）";
+            label.classList.add("placeholder");
           }
           var h = "";
           groups.forEach(function (g) {
-            h += '<div class="picker-group"><div class="picker-group-name">' + esc(g.group) + '</div><div class="chips">';
+            h += '<div class="picker-group"><div class="picker-group-name">' + esc(g.group) + "</div>";
             g.lifts.forEach(function (lift) {
-              h += '<button type="button" class="chip" data-lift="' + esc(lift.n) + '" aria-pressed="' + (selectedLifts[lift.n] ? "true" : "false") + '">' + esc(lift.n) + (lift.note ? '<span class="chip-note">' + esc(lift.note) + "</span>" : "") + "</button>";
+              h += '<button type="button" class="lift-item" data-lift="' + esc(lift.n) + '" aria-pressed="' + (selectedLifts[lift.n] ? "true" : "false") + '"><span class="check" aria-hidden="true">✓</span><span>' + esc(lift.n) + (lift.note ? ' <span class="chip-note">' + esc(lift.note) + "</span>" : "") + "</span></button>";
             });
-            h += "</div></div>";
+            h += "</div>";
           });
-          box.innerHTML = h;
+          panel.innerHTML = h;
         }
 
         function buildRunPicker() {
@@ -710,7 +766,7 @@
             return;
           }
           if (!Object.keys(selectedLifts).length) {
-            box.innerHTML = '<p class="picker-hint">先在上面点选缆车，这里会列出它能到的雪道，点选可多选。</p>';
+            box.innerHTML = '<p class="picker-hint">先在上面打开下拉菜单选好缆车，这里会列出它能到的雪道，点选可多选。</p>';
             return;
           }
           var avail = availableRuns();
@@ -737,7 +793,21 @@
           buildRunPicker();
         }
 
-        $("liftPicker").addEventListener("click", function (e) {
+        var liftSelect = $("liftSelect");
+        function setLiftMenu(open) {
+          liftSelect.classList.toggle("open", open);
+          $("liftToggle").setAttribute("aria-expanded", open ? "true" : "false");
+        }
+        $("liftToggle").addEventListener("click", function () {
+          setLiftMenu(!liftSelect.classList.contains("open"));
+        });
+        document.addEventListener("click", function (e) {
+          if (!liftSelect.contains(e.target)) setLiftMenu(false);
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") setLiftMenu(false);
+        });
+        $("liftPanel").addEventListener("click", function (e) {
           var btn = e.target.closest ? e.target.closest("[data-lift]") : null;
           if (!btn) return;
           var n = btn.getAttribute("data-lift");
@@ -843,6 +913,7 @@
         fields.mountain.addEventListener("change", function () {
           selectedLifts = {};
           selectedRuns = {};
+          setLiftMenu(false);
           buildPickers();
           render();
         });
