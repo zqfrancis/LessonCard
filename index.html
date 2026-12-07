@@ -219,6 +219,83 @@
       .lift-item[aria-pressed="true"] .check { visibility: visible; }
       .lift-item .chip-note { font-size: .75rem; color: var(--ink-soft); font-weight: 400; }
 
+      /* ---------- home: my reports ---------- */
+      #homeView { display: none; }
+      body.home-mode #homeView { display: block; }
+      body.home-mode .layout, body.home-mode #formNav { display: none; }
+      body.report-mode #formNav { display: none; }
+      .view-nav {
+        display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+        justify-content: space-between; margin: 0 0 14px;
+      }
+      .serial-info { font-size: .88rem; color: var(--ink-soft); font-weight: 600; }
+      .home-panel {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+        box-shadow: var(--shadow); padding: 20px; margin-bottom: 18px;
+      }
+      .home-head { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+      .home-head h2 {
+        margin: 0; font-size: 1.35rem;
+        font-family: Georgia, "Songti SC", "Noto Serif SC", serif;
+      }
+      .home-head p { margin: 3px 0 0; color: var(--ink-soft); font-size: .9rem; }
+      .btn.new-report { flex: none; padding: 10px 22px; font-size: 1.02rem; }
+      .home-search { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+      .home-search label { display: block; font-size: .82rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 5px; }
+      .search-row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .search-row input {
+        flex: 1 1 220px; background: var(--field-bg); border: 1px solid var(--line);
+        border-radius: 6px; padding: 8px 12px; font-size: 1rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em;
+      }
+      .search-row input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+      .home-sec-title { font-size: 1rem; margin: 4px 2px 12px; }
+      .student-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; }
+      .student-btn {
+        text-align: left; background: var(--panel); border: 1px solid var(--line);
+        border-radius: 10px; padding: 16px; cursor: pointer; box-shadow: var(--shadow);
+      }
+      .student-btn:hover { border-color: var(--accent); }
+      .student-btn .s-name { display: block; font-size: 1.15rem; font-weight: 700; word-break: break-word; }
+      .student-btn .s-meta { display: block; margin-top: 4px; font-size: .84rem; color: var(--ink-soft); }
+      .home-empty {
+        background: var(--panel); border: 1px dashed var(--line); border-radius: 10px;
+        padding: 26px 20px; text-align: center; color: var(--ink-soft);
+      }
+      .home-empty p { margin: 0; }
+      .detail-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
+      .detail-head h3 { margin: 0; font-size: 1.2rem; }
+      .report-list { display: grid; gap: 10px; }
+      .report-row {
+        display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; text-align: left;
+        width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+        padding: 13px 16px; cursor: pointer;
+      }
+      .report-row:hover { border-color: var(--accent); }
+      .report-row .row-serial {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700;
+        color: var(--accent); letter-spacing: .05em; white-space: nowrap;
+      }
+      .report-row .row-main { font-weight: 600; }
+      .report-row .row-meta { color: var(--ink-soft); font-size: .88rem; }
+      .home-backup { margin-top: 22px; }
+      .home-backup .note { font-size: .84rem; color: var(--ink-soft); margin: 0 0 10px; }
+      .backup-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+      /* serial number printed on the paper card */
+      .paper .p-serial {
+        display: inline-block; margin-top: 10px; padding: 2px 14px;
+        border: 1.5px solid var(--stamp); border-radius: 3px; color: var(--stamp);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-weight: 700; letter-spacing: .14em; font-size: .98rem;
+        transform: rotate(-1deg);
+      }
+      .paper .p-serial.pending {
+        border-style: dashed; border-color: #b8b09a; color: var(--paper-soft);
+        font-family: -apple-system, "PingFang SC", sans-serif;
+        font-weight: 600; letter-spacing: .02em; font-size: .82rem; transform: none;
+      }
+
       /* off-screen sheet used only for image rendering */
       #imgSheet { position: fixed; left: -10000px; top: 0; width: 720px; }
       #imgSheet .paper { box-shadow: none; }
@@ -247,8 +324,58 @@
     <div class="wrap">
       <header class="top">
         <h1><span class="en">Lesson Card</span> · 课程报告</h1>
-        <p>照你原来的格式填写，右边实时预览。点「提交」后生成报告：当前地址就是这份报告的链接，点开即是成品。</p>
+        <p>照你原来的格式填写，右边实时预览。点「提交」后报告会自动编号（LC-0001 起）并存入本机历史，首页可按学生或编号找回。</p>
       </header>
+
+      <section id="homeView" aria-label="我的课程报告">
+        <div class="home-panel">
+          <div class="home-head">
+            <div>
+              <h2>我的课程报告</h2>
+              <p id="homeStats"></p>
+            </div>
+            <button type="button" class="btn primary new-report" id="btnNewReport">＋ 写新报告</button>
+          </div>
+          <div class="home-search">
+            <label for="serialSearch">按编号查找</label>
+            <div class="search-row">
+              <input type="text" id="serialSearch" placeholder="如 LC-0024 或 0024" autocomplete="off" autocapitalize="characters" />
+              <button type="button" class="btn" id="btnSerialSearch">打开这份报告</button>
+            </div>
+          </div>
+          <div class="status" id="homeStatus" role="status"></div>
+        </div>
+
+        <div id="studentSection">
+          <h3 class="home-sec-title">按学生查看</h3>
+          <div class="student-grid" id="studentGrid"></div>
+          <div class="home-empty" id="homeEmpty" hidden>
+            <p>还没有存下来的报告。点「写新报告」填好并提交，报告会自动编号存到这里，之后按学生或编号就能翻回来。</p>
+          </div>
+        </div>
+
+        <div id="studentDetail" hidden>
+          <div class="detail-head">
+            <button type="button" class="btn" id="btnBackStudents">← 全部学生</button>
+            <h3 id="detailTitle"></h3>
+          </div>
+          <div class="report-list" id="detailList"></div>
+        </div>
+
+        <div class="home-backup">
+          <p class="note">历史记录只存在这台手机 / 浏览器的本地，换设备看不到，也不会上传到服务器。建议定期导出一份备份文件存好；换手机或清了数据时，用「导入恢复」把备份读回来。</p>
+          <div class="backup-actions">
+            <button type="button" class="btn" id="btnExport">导出备份（JSON）</button>
+            <button type="button" class="btn" id="btnImport">导入恢复</button>
+            <input type="file" id="importFile" accept=".json,application/json" hidden />
+          </div>
+        </div>
+      </section>
+
+      <div class="view-nav" id="formNav">
+        <button type="button" class="btn" id="btnHome">← 回首页</button>
+        <span class="serial-info" id="serialInfo"></span>
+      </div>
 
       <div class="layout">
         <form class="card" id="lessonForm" autocomplete="off">
@@ -296,7 +423,9 @@
           <div class="row">
             <div class="field">
               <label for="fStudent">学生姓名 <span class="opt">（可选）</span></label>
-              <input type="text" id="fStudent" placeholder="如 Vincent" />
+              <input type="text" id="fStudent" placeholder="如 Vincent" list="studentList" />
+              <datalist id="studentList"></datalist>
+              <div class="hint">填了名字，提交后首页会按这个学生归档。</div>
             </div>
             <div class="field">
               <label for="fSport">项目 <span class="opt">（可选）</span></label>
@@ -361,10 +490,12 @@
               <div class="report-actions">
                 <button type="button" class="btn" id="btnImg2">保存为图片</button>
                 <button type="button" class="btn" id="btnCopy2">复制为文字</button>
+                <button type="button" class="btn" id="btnHome2">回首页</button>
+                <button type="button" class="btn" id="btnNewReport2">写新报告</button>
                 <button type="button" class="btn" id="btnEdit">返回编辑</button>
               </div>
             </div>
-            <p class="report-hint">当前页面地址就是这份报告的永久链接——保存它或发给家长，点开就是这份报告。</p>
+            <p class="report-hint" id="reportHint">当前页面地址就是这份报告的永久链接——保存它或发给家长，点开就是这份报告。</p>
             <div class="status" id="status2" role="status"></div>
           </div>
           <div id="preview"></div>
@@ -407,6 +538,61 @@
           return d.getFullYear() + "-" + m + "-" + day;
         }
         fields.date.value = todayISO();
+
+        /* ---------- report archive: serial numbers + this device's local history ----------
+           Records live only in this browser's localStorage; nothing goes to a server,
+           so anyone else opening the public page starts with an empty history. */
+        var STORAGE_KEY = "lesson-card-reports-v1";
+        var currentSerial = "";
+        var selectedStudentKey = "";
+        var nextSerialNum = 1;
+
+        function formatSerial(n) { return "LC-" + String(n).padStart(4, "0"); }
+        function parseSerialInput(v) {
+          if (!v) return "";
+          var m = String(v).trim().toUpperCase().match(/(\d+)\s*$/);
+          if (!m) return "";
+          var n = parseInt(m[1], 10);
+          return n > 0 ? formatSerial(n) : "";
+        }
+        function serialNumOf(s) {
+          var m = String(s || "").match(/(\d+)\s*$/);
+          return m ? parseInt(m[1], 10) : 0;
+        }
+        function loadReports() {
+          try {
+            var raw = window.localStorage.getItem(STORAGE_KEY);
+            if (!raw) return [];
+            var arr = JSON.parse(raw);
+            if (!Array.isArray(arr)) return [];
+            return arr.filter(function (r) { return r && r.serial; });
+          } catch (e) { return []; }
+        }
+        function nextNumFrom(list) {
+          var max = 0;
+          list.forEach(function (r) { max = Math.max(max, serialNumOf(r.serial)); });
+          return max + 1;
+        }
+        function refreshNextSerial(list) { nextSerialNum = nextNumFrom(list || loadReports()); }
+        function saveReports(list) {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+          refreshNextSerial(list);
+        }
+        function findReport(serial) {
+          var list = loadReports();
+          for (var i = 0; i < list.length; i++) {
+            if (list[i].serial === serial) return list[i];
+          }
+          return null;
+        }
+        function updateSerialInfo() {
+          var el = $("serialInfo");
+          if (!el) return;
+          el.textContent = currentSerial
+            ? "报告编号 " + currentSerial + "（再次提交会更新这份，不会新建编号）"
+            : "报告编号：提交后自动生成，下一号 " + formatSerial(nextSerialNum);
+        }
+        refreshNextSerial();
 
         /* ---------- prefill from link (Instructor Income 表格每行链接带入) ---------- */
         function applyParams() {
@@ -476,6 +662,12 @@
             }
           }
 
+          var serialParam = get("serial");
+          if (serialParam) {
+            var parsedSerial = parseSerialInput(serialParam);
+            if (parsedSerial) currentSerial = parsedSerial;
+          }
+
           var lesson = get("lesson", "no");
           if (lesson && !isNaN(parseInt(lesson, 10))) {
             fields.lesson.value = parseInt(lesson, 10);
@@ -538,7 +730,8 @@
             content: contentLines(fields.content.value),
             achieve: fields.achieve.value.trim(),
             next: fields.next.value.trim(),
-            incident: fields.incident.value.trim()
+            incident: fields.incident.value.trim(),
+            serial: currentSerial
           };
         }
 
@@ -565,6 +758,8 @@
           if (d.mountain) ctx.push(esc(d.mountain));
           if (d.duration) ctx.push(esc(d.duration));
           if (ctx.length) h += '<div class="p-context">' + ctx.join(" &nbsp;·&nbsp; ") + "</div>";
+          if (d.serial) h += '<div><span class="p-serial">' + esc(d.serial) + "</span></div>";
+          else h += '<div><span class="p-serial pending">编号：提交后自动生成</span></div>';
           h += "</div>";
 
           h += '<div class="p-sec"><p><span class="lbl">使用缆车：</span>' + valOrEmpty(d.lifts) + "</p></div>";
@@ -601,6 +796,7 @@
 
         function render() {
           $("preview").innerHTML = paperHTML(data());
+          updateSerialInfo();
         }
 
         /* ---------- lift / run data: mountain -> area group -> lift -> runs ---------- */
@@ -921,12 +1117,32 @@
         absorbTextFields();
         render();
 
-        /* opened from a submitted report link -> show the finished report */
+        /* Opening the page plain -> home. A link carrying fields (e.g. from the
+           income sheet) goes straight to the form; report=1 shows the finished
+           report; a bare ?serial=LC-0024 opens that saved report directly. */
         try {
           var qs0 = window.location.search || "";
           if (!qs0 && window.location.hash.indexOf("=") > 0) qs0 = "?" + window.location.hash.slice(1);
-          if (qs0 && new URLSearchParams(qs0).get("report") === "1") {
-            document.body.classList.add("report-mode");
+          var q0 = qs0 ? new URLSearchParams(qs0) : new URLSearchParams();
+          var keys0 = [];
+          q0.forEach(function (v, k) { if (keys0.indexOf(k) < 0) keys0.push(k); });
+          if (keys0.length === 1 && keys0[0] === "serial" && currentSerial) {
+            var saved0 = findReport(currentSerial);
+            if (saved0) {
+              loadRecord(saved0);
+            } else {
+              var missingSerial = currentSerial;
+              currentSerial = "";
+              showHome();
+              $("serialSearch").value = missingSerial;
+              setHomeStatus("这台设备本地没有 " + missingSerial + " 这份记录——它可能存在另一台设备上，可在那台设备导出备份、再到这里导入恢复。", true);
+            }
+          } else if (q0.get("report") === "1") {
+            showReport();
+          } else if (keys0.length) {
+            /* prefill link: stay on the form */
+          } else {
+            showHome();
           }
         } catch (e) {}
 
@@ -940,8 +1156,346 @@
           }
         }
 
+        /* ---------- views: home / form / finished report ---------- */
+        function setHomeStatus(msg, isErr) {
+          var el = $("homeStatus");
+          el.textContent = msg || "";
+          el.className = "status" + (isErr ? " err" : "");
+        }
+        function showHome() {
+          document.body.classList.remove("report-mode");
+          document.body.classList.add("home-mode");
+          renderHome();
+          try { history.replaceState(null, "", window.location.pathname); } catch (e) {}
+          window.scrollTo(0, 0);
+        }
+        function showForm() {
+          document.body.classList.remove("home-mode");
+          document.body.classList.remove("report-mode");
+          render();
+          window.scrollTo(0, 0);
+        }
+        function showReport() {
+          document.body.classList.remove("home-mode");
+          document.body.classList.add("report-mode");
+          var hint = $("reportHint");
+          if (currentSerial && findReport(currentSerial)) {
+            hint.textContent = "这份报告已编号 " + currentSerial + " 并存入这台设备的历史记录，首页可按学生或编号找回；当前页面地址也是这份报告的链接，可保存或发给家长。";
+          } else {
+            hint.textContent = "当前页面地址就是这份报告的永久链接——保存它或发给家长，点开就是这份报告。";
+          }
+          render();
+        }
+
+        function studentKeyOf(rec) {
+          var name = String(rec.student || "").trim();
+          return name ? name.toLowerCase() : "";
+        }
+        function studentNameOf(rec) {
+          var name = String(rec.student || "").trim();
+          return name || "未填写学生";
+        }
+        function byNewest(a, b) {
+          var da = a.date || "", db = b.date || "";
+          if (da !== db) return da < db ? 1 : -1;
+          return serialNumOf(b.serial) - serialNumOf(a.serial);
+        }
+
+        function renderHome() {
+          var list = loadReports();
+          refreshNextSerial(list);
+
+          var groups = {};
+          var order = [];
+          list.slice().sort(byNewest).forEach(function (rec) {
+            var key = studentKeyOf(rec);
+            if (!groups[key]) {
+              groups[key] = { key: key, name: studentNameOf(rec), reports: [] };
+              order.push(groups[key]);
+            }
+            groups[key].reports.push(rec);
+          });
+
+          $("homeStats").textContent = list.length
+            ? "共 " + list.length + " 份报告 · " + order.length + " 位学生 · 下一份编号 " + formatSerial(nextSerialNum)
+            : "还没有存下来的报告 · 下一份编号 " + formatSerial(nextSerialNum);
+
+          var dl = $("studentList");
+          dl.innerHTML = order
+            .filter(function (g) { return g.key; })
+            .map(function (g) { return '<option value="' + esc(g.name) + '"></option>'; })
+            .join("");
+
+          var grid = $("studentGrid");
+          grid.innerHTML = order.map(function (g) {
+            var latest = g.reports[0];
+            var meta = g.reports.length + " 份报告";
+            if (latest && latest.date) meta += " · 最近 " + fmtDate(latest.date);
+            return '<button type="button" class="student-btn" data-student-key="' + esc(g.key) + '">' +
+              '<span class="s-name">' + esc(g.name) + "</span>" +
+              '<span class="s-meta">' + esc(meta) + "</span></button>";
+          }).join("");
+          $("homeEmpty").hidden = list.length > 0;
+
+          var detail = $("studentDetail");
+          var group = selectedStudentKey !== null && groups[selectedStudentKey] ? groups[selectedStudentKey] : null;
+          if (selectedStudentKey && !group) selectedStudentKey = "";
+          if (group && document.body.classList.contains("home-mode") && detail.dataset.open === "1") {
+            $("studentSection").hidden = true;
+            detail.hidden = false;
+            $("detailTitle").textContent = group.name + " · " + group.reports.length + " 份报告";
+            $("detailList").innerHTML = group.reports.map(function (rec) {
+              var main = fmtDate(rec.date) || "日期未填";
+              if (rec.lesson) main += " · Lesson " + rec.lesson;
+              var metaParts = [];
+              if (rec.mountain) metaParts.push(rec.mountain);
+              if (rec.duration) metaParts.push(rec.duration);
+              if (rec.sport) metaParts.push(rec.sport);
+              return '<button type="button" class="report-row" data-serial="' + esc(rec.serial) + '">' +
+                '<span class="row-serial">' + esc(rec.serial) + "</span>" +
+                '<span class="row-main">' + esc(main) + "</span>" +
+                (metaParts.length ? '<span class="row-meta">' + esc(metaParts.join(" · ")) + "</span>" : "") +
+                "</button>";
+            }).join("");
+          } else {
+            $("studentSection").hidden = false;
+            detail.hidden = true;
+          }
+          updateSerialInfo();
+        }
+
+        /* ---------- save / open a report ---------- */
+        function recordFromForm(serial, existing) {
+          var d = data();
+          var now = new Date().toISOString();
+          return {
+            serial: serial,
+            createdAt: existing && existing.createdAt ? existing.createdAt : now,
+            updatedAt: now,
+            season: fields.season.value,
+            mountain: fields.mountain.value,
+            duration: fields.duration.value,
+            date: fields.date.value || "",
+            lesson: fields.lesson.value.trim(),
+            student: fields.student.value.trim(),
+            sport: fields.sport.value,
+            lifts: d.lifts,
+            runs: d.runs,
+            content: fields.content.value.trim(),
+            achieve: fields.achieve.value.trim(),
+            next: fields.next.value.trim(),
+            incident: fields.incident.value.trim()
+          };
+        }
+        function persistCurrentReport() {
+          var list = loadReports();
+          var idx = -1;
+          if (currentSerial) {
+            for (var i = 0; i < list.length; i++) {
+              if (list[i].serial === currentSerial) { idx = i; break; }
+            }
+          }
+          var serial = currentSerial || formatSerial(nextNumFrom(list));
+          var rec = recordFromForm(serial, idx >= 0 ? list[idx] : null);
+          if (idx >= 0) list[idx] = rec; else list.push(rec);
+          saveReports(list);
+          currentSerial = serial;
+          return rec;
+        }
+        function loadRecord(rec) {
+          currentSerial = rec.serial;
+          fields.season.value = rec.season || "26/27 雪季";
+          if (!fields.season.value) fields.season.value = "26/27 雪季";
+          fields.mountain.value = rec.mountain || "";
+          fields.duration.value = rec.duration || "";
+          fields.date.value = rec.date || "";
+          fields.lesson.value = rec.lesson || "";
+          fields.student.value = rec.student || "";
+          fields.sport.value = rec.sport || "";
+          fields.lifts.value = rec.lifts || "";
+          fields.runs.value = rec.runs || "";
+          fields.content.value = rec.content || "";
+          fields.achieve.value = rec.achieve || "";
+          fields.next.value = rec.next || "";
+          fields.incident.value = rec.incident || "";
+          selectedLifts = {};
+          selectedRuns = {};
+          absorbTextFields();
+          showReport();
+          try { history.replaceState(null, "", "?" + buildParams(true)); } catch (e) {}
+          render();
+          window.scrollTo(0, 0);
+          setStatus("已打开 " + rec.serial + "（" + studentNameOf(rec) + "）。");
+        }
+
+        function resetForm() {
+          currentSerial = "";
+          fields.season.value = "26/27 雪季";
+          fields.mountain.value = "";
+          fields.duration.value = "";
+          fields.date.value = todayISO();
+          fields.lesson.value = "";
+          fields.student.value = "";
+          fields.sport.value = "";
+          fields.lifts.value = "";
+          fields.runs.value = "";
+          fields.content.value = "";
+          fields.achieve.value = "";
+          fields.next.value = "";
+          fields.incident.value = "无事故。";
+          selectedLifts = {};
+          selectedRuns = {};
+          buildPickers();
+          render();
+        }
+        function startNewReport() {
+          resetForm();
+          showForm();
+          try { history.replaceState(null, "", window.location.pathname); } catch (e) {}
+          setStatus("新报告：填好后点「提交 · 生成报告」，会自动编号并存入本机历史。");
+        }
+
+        $("btnHome").addEventListener("click", showHome);
+        $("btnHome2").addEventListener("click", showHome);
+        $("btnNewReport").addEventListener("click", startNewReport);
+        $("btnNewReport2").addEventListener("click", startNewReport);
+        $("btnBackStudents").addEventListener("click", function () {
+          selectedStudentKey = "";
+          $("studentDetail").dataset.open = "";
+          setHomeStatus("");
+          renderHome();
+        });
+        $("homeView").addEventListener("click", function (e) {
+          var studentBtn = e.target.closest ? e.target.closest("[data-student-key]") : null;
+          if (studentBtn) {
+            selectedStudentKey = studentBtn.getAttribute("data-student-key");
+            $("studentDetail").dataset.open = "1";
+            setHomeStatus("");
+            renderHome();
+            window.scrollTo(0, 0);
+            return;
+          }
+          var rowBtn = e.target.closest ? e.target.closest("[data-serial]") : null;
+          if (rowBtn) {
+            var rec = findReport(rowBtn.getAttribute("data-serial"));
+            if (rec) loadRecord(rec);
+          }
+        });
+
+        function searchBySerial() {
+          var serial = parseSerialInput($("serialSearch").value);
+          if (!serial) {
+            setHomeStatus("请输入编号，如 LC-0024 或 0024。", true);
+            return;
+          }
+          var rec = findReport(serial);
+          if (!rec) {
+            setHomeStatus("这台设备本地没有 " + serial + " 这份记录——它可能存在另一台设备上，可在那台设备导出备份、再到这里导入恢复。", true);
+            return;
+          }
+          setHomeStatus("");
+          loadRecord(rec);
+        }
+        $("btnSerialSearch").addEventListener("click", searchBySerial);
+        $("serialSearch").addEventListener("keydown", function (e) {
+          if (e.key === "Enter") { e.preventDefault(); searchBySerial(); }
+        });
+
+        /* ---------- backup / restore (JSON file, stays in the user's hands) ---------- */
+        $("btnExport").addEventListener("click", function () {
+          var list = loadReports();
+          if (!list.length) {
+            setHomeStatus("还没有报告可备份——先提交一份报告，它会自动存下来。", true);
+            return;
+          }
+          var payload = {
+            app: "lesson-card",
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            reports: list
+          };
+          var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "lesson-card-backup-" + todayISO() + ".json";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+          setHomeStatus("已导出备份文件，里面有 " + list.length + " 份报告。把这个文件存好，换设备时用「导入恢复」读回来。");
+        });
+        $("btnImport").addEventListener("click", function () { $("importFile").click(); });
+        $("importFile").addEventListener("change", function () {
+          var file = this.files && this.files[0];
+          this.value = "";
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            var parsed;
+            try { parsed = JSON.parse(String(reader.result || "")); }
+            catch (e) {
+              setHomeStatus("这个文件读不出来——请选择之前导出的 lesson-card-backup JSON 备份文件。", true);
+              return;
+            }
+            var incoming = Array.isArray(parsed) ? parsed : parsed && parsed.reports;
+            if (!Array.isArray(incoming)) {
+              setHomeStatus("这个文件里没有课程报告记录——请选择之前导出的 lesson-card-backup JSON 备份文件。", true);
+              return;
+            }
+            var list = loadReports();
+            var bySerial = {};
+            list.forEach(function (r, i) { bySerial[r.serial] = i; });
+            var added = 0, updated = 0, skipped = 0;
+            incoming.forEach(function (r) {
+              if (!r) { skipped++; return; }
+              var serial = parseSerialInput(r.serial || r.id || "");
+              if (!serial) { skipped++; return; }
+              var rec = {
+                serial: serial,
+                createdAt: String(r.createdAt || ""),
+                updatedAt: String(r.updatedAt || ""),
+                season: String(r.season || ""), mountain: String(r.mountain || ""),
+                duration: String(r.duration || ""), date: String(r.date || r.dateISO || ""),
+                lesson: String(r.lesson || ""), student: String(r.student || ""),
+                sport: String(r.sport || ""), lifts: String(r.lifts || ""),
+                runs: String(r.runs || ""), content: String(r.content || ""),
+                achieve: String(r.achieve || ""), next: String(r.next || ""),
+                incident: String(r.incident || "")
+              };
+              if (bySerial[serial] === undefined) {
+                bySerial[serial] = list.length;
+                list.push(rec);
+                added++;
+              } else {
+                var existing = list[bySerial[serial]];
+                if (rec.updatedAt && rec.updatedAt > String(existing.updatedAt || "")) {
+                  list[bySerial[serial]] = rec;
+                  updated++;
+                } else {
+                  skipped++;
+                }
+              }
+            });
+            try { saveReports(list); }
+            catch (e) {
+              setHomeStatus("恢复失败：这台设备的浏览器存不下这些记录，请清理浏览器数据后重试。", true);
+              return;
+            }
+            selectedStudentKey = "";
+            $("studentDetail").dataset.open = "";
+            renderHome();
+            setHomeStatus("恢复完成：新增 " + added + " 份，更新 " + updated + " 份，跳过 " + skipped + " 份（本机已有相同或更新的）。现在共有 " + list.length + " 份报告。");
+          };
+          reader.onerror = function () {
+            setHomeStatus("这个文件读不出来——请选择之前导出的 lesson-card-backup JSON 备份文件。", true);
+          };
+          reader.readAsText(file);
+        });
+
         /* ---------- sample / clear ---------- */
         $("btnSample").addEventListener("click", function () {
+          currentSerial = "";
           fields.season.value = "25/26 雪季";
           fields.mountain.value = "Grouse Mountain";
           fields.duration.value = "全天 Full Day";
@@ -963,23 +1517,7 @@
         });
 
         $("btnClear").addEventListener("click", function () {
-          fields.season.value = "26/27 雪季";
-          fields.mountain.value = "";
-          fields.duration.value = "";
-          fields.date.value = todayISO();
-          fields.lesson.value = "";
-          fields.student.value = "";
-          fields.sport.value = "";
-          fields.lifts.value = "";
-          fields.runs.value = "";
-          fields.content.value = "";
-          fields.achieve.value = "";
-          fields.next.value = "";
-          fields.incident.value = "无事故。";
-          selectedLifts = {};
-          selectedRuns = {};
-          buildPickers();
-          render();
+          resetForm();
           setStatus("");
         });
 
@@ -1001,27 +1539,41 @@
           set("achieve", fields.achieve.value.trim());
           set("next", fields.next.value.trim());
           set("incident", fields.incident.value.trim());
+          set("serial", currentSerial);
           if (withReport) p.set("report", "1");
           return p.toString();
         }
 
         $("btnSubmit").addEventListener("click", function () {
+          var saved = true;
+          try {
+            persistCurrentReport();
+          } catch (e) {
+            saved = false;
+            if (!currentSerial) currentSerial = formatSerial(nextSerialNum);
+          }
           try { history.replaceState(null, "", "?" + buildParams(true)); } catch (e) {}
-          document.body.classList.add("report-mode");
-          render();
+          showReport();
           window.scrollTo(0, 0);
-          setStatus("报告已生成，当前地址就是这份报告的链接。");
+          if (saved) {
+            var msg = "报告已生成并存入本机历史，编号 " + currentSerial + "。回首页可按学生或编号找回。";
+            if (!fields.student.value.trim()) msg += "（没填学生姓名，这份归在「未填写学生」里。）";
+            setStatus(msg);
+          } else {
+            setStatus("报告已生成，编号 " + currentSerial + "，但没能存入本机历史（浏览器存储不可用或已满）——请保存当前链接或图片，别只截图。", true);
+          }
         });
 
         $("btnEdit").addEventListener("click", function () {
-          document.body.classList.remove("report-mode");
+          showForm();
           try { history.replaceState(null, "", "?" + buildParams(false)); } catch (e) {}
-          setStatus("");
+          setStatus(currentSerial ? "正在编辑 " + currentSerial + "，再次提交会更新这份报告，编号不变。" : "");
         });
 
         /* ---------- plain-text copy ---------- */
         function plainText(d) {
           var lines = [];
+          if (d.serial) lines.push("报告编号：" + d.serial);
           var head = d.dateText || "";
           if (d.lesson) head += (head ? ". " : "") + "Lesson " + d.lesson;
           if (head) lines.push(head);
@@ -1085,7 +1637,7 @@
           var d = data();
           var sheet = $("imgSheet");
           sheet.innerHTML = paperHTML(d);
-          var nameParts = ["lesson-report"];
+          var nameParts = [d.serial ? d.serial + "-lesson-report" : "lesson-report"];
           if (d.dateISO) nameParts.push(d.dateISO);
           if (d.mountain) nameParts.push(d.mountain.split(" ")[0].toLowerCase());
           if (d.student) nameParts.push(d.student);
