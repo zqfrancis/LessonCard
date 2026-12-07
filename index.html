@@ -157,6 +157,29 @@
       }
       .paper .empty { color: #a39c8a; }
 
+      /* ---------- lift / run pickers ---------- */
+      .picker { margin-bottom: 8px; }
+      .picker-hint { font-size: .85rem; color: var(--ink-soft); margin: 2px 0 6px; }
+      .picker-group { margin-bottom: 8px; }
+      .picker-group-name { font-size: .78rem; font-weight: 700; color: var(--accent); letter-spacing: .03em; margin-bottom: 4px; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .chip {
+        border: 1px solid var(--line); background: var(--field-bg); color: var(--ink);
+        border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: .88rem;
+        min-height: 2.25rem; display: inline-flex; align-items: center;
+      }
+      .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .chip .chip-note { font-size: .75rem; opacity: .75; margin-left: 4px; }
+      .chip .diff {
+        display: inline-block; background: #ffffff; border-radius: 4px; padding: 0 4px;
+        margin-right: 6px; font-size: .7rem; line-height: 1.6;
+      }
+      .diff-g { color: #2e9e4f; }
+      .diff-b { color: #2470c2; }
+      .diff-k { color: #1c1c1c; }
+      .diff-d { color: #1c1c1c; }
+      .diff-u { color: #8a8578; }
+
       /* off-screen sheet used only for PDF rendering */
       #pdfSheet { position: fixed; left: -10000px; top: 0; width: 720px; }
       #pdfSheet .paper { box-shadow: none; }
@@ -228,12 +251,15 @@
           </div>
           <div class="field">
             <label for="fLifts">使用缆车</label>
-            <input type="text" id="fLifts" placeholder="如 Greenway Chair, Eagles Express, Olympic Express" />
+            <div class="picker" id="liftPicker"></div>
+            <input type="text" id="fLifts" placeholder="列表里没有的缆车，在这里手动补充" />
+            <div class="hint">先选雪山，缆车会按区域分组列出，点选可多选；没有的可以手动补。</div>
           </div>
           <div class="field">
             <label for="fRuns">雪道</label>
-            <textarea id="fRuns" placeholder="一行一条，回车换行，如：&#10;绿道：Cut, Haven's Sake&#10;蓝道：Expo&#10;黑道：Peak"></textarea>
-            <div class="hint">回车换行，一行一条，绿道、蓝道、黑道分开写。</div>
+            <div class="picker" id="runPicker"></div>
+            <textarea id="fRuns" placeholder="列表里没有的雪道，在这里手动补充，一行一条"></textarea>
+            <div class="hint">选了缆车后，这里只列它能到的雪道（带难度标记），点选可多选；没有的在下面手动补，一行一条。</div>
           </div>
           <div class="field">
             <label for="fContent">课程内容</label>
@@ -428,9 +454,9 @@
             lesson: fields.lesson.value.trim(),
             student: fields.student.value.trim(),
             sport: fields.sport.value,
-            lifts: fields.lifts.value.trim(),
-            runs: fields.runs.value.trim(),
-            runsLines: contentLines(fields.runs.value),
+            lifts: effectiveLifts(),
+            runs: effectiveRunsText(),
+            runsLines: contentLines(effectiveRunsText()),
             content: contentLines(fields.content.value),
             achieve: fields.achieve.value.trim(),
             next: fields.next.value.trim(),
@@ -498,10 +524,290 @@
           $("preview").innerHTML = paperHTML(data());
         }
 
+        /* ---------- lift / run data: mountain -> area group -> lift -> runs ---------- */
+        var DIFF = {
+          g: { label: "绿道", sym: "●" },
+          b: { label: "蓝道", sym: "■" },
+          k: { label: "黑道", sym: "◆" },
+          d: { label: "双黑", sym: "◆◆" },
+          u: { label: "未分级", sym: "○" }
+        };
+        var DIFF_ORDER = ["g", "b", "k", "d", "u"];
+
+        var LIFT_DATA = {
+          "Whistler Blackcomb": [
+            { group: "Whistler 一侧", lifts: [
+              { n: "Whistler Village Gondola", note: "上山交通", r: { g: ["Roundhouse Run", "Upper Olympic", "Olympic", "Pony Trail", "Matthew's Traverse", "Expressway", "Lower Olympic", "Village Run", "Lower Whiskey Jack", "Upper Whiskey Jack", "Fitz"], b: ["Mainline", "Franz's"] } },
+              { n: "Creekside Gondola", r: { g: ["Expressway", "Green Line", "Upper Green Line"], b: ["Upper Kadenwood Trail", "Kadenwood", "Lower Kadenwood Trail", "Kadenwood Ski Out"] } },
+              { n: "Big Red Express", r: { g: ["Expressway"], b: ["Franz's"], k: ["Franz's Meadows"] } },
+              { n: "Fitzsimmons Express", r: { g: ["Village Run", "Lower Olympic", "Olympic", "Pony Trail", "Fitz"], b: ["Mainline", "Lower Straight Shot"] } },
+              { n: "Garbanzo Express", r: { b: ["GS Run", "Jolly Green Giant", "Gear Jammer", "Rock N'Roll", "Tokum", "Grub Stake"], k: ["Dave Murray Downhill", "Raven", "Wild Card"] } },
+              { n: "Peak Express", r: { g: ["Peak Traverse"], b: ["Peak to Creek"], k: ["The Saddle", "Shale Slope", "Shale Chute", "West Bowl", "West Ridge", "Little Whistler"], d: ["Husume"] } },
+              { n: "Harmony 6 Express", r: { b: ["Harmony Piste", "Harmony Ridge"], k: ["Little Whistler"] } },
+              { n: "Symphony Express", r: { b: ["Symphony Bowl Easy Exit"], k: ["Symphony Glades", "Sun Bowl", "Rhapsody Bowl", "Flute Shoulder"] } },
+              { n: "Emerald 6 Express", r: { g: ["Sunset Boulevard", "Sunnyside Up", "Green Line"], b: ["Emerald Forest", "Green Acres", "Roundhouse Roll"] } },
+              { n: "Franz's Chair", r: { b: ["Franz's"], k: ["Franz's Meadows"] } },
+              { n: "Olympic Chair", r: { g: ["Upper Olympic", "Olympic", "Lower Olympic"] } },
+              { n: "Magic Chair", r: { g: ["Papoose", "Bear Cub", "Never Ever Flats"] } },
+              { n: "Catskinner Express", r: { g: ["Catskinner Road", "Catskinner Traverse"], k: ["Catskinner"] } },
+              { n: "Kadenwood Gondola", r: { b: ["Kadenwood", "Upper Kadenwood Trail", "Lower Kadenwood Trail", "Kadenwood Ski Out"] } },
+              { n: "Peak 2 Peak Gondola", note: "连接缆车", r: {} }
+            ] },
+            { group: "Blackcomb 一侧", lifts: [
+              { n: "Blackcomb Gondola / Excalibur Gondola", note: "上山交通", r: { g: ["Rendezvous Drive"], b: ["Cruiser", "Stoker", "Jersey Cream", "Blackcomb Home Run"] } },
+              { n: "Excelerator Express", r: { b: ["Cruiser", "Stoker", "Jersey Cream", "Big Daddy", "Bobcat", "Cougar", "Coyote", "Buzz Cut"], k: ["Stoker Bumps", "Cruiser Bumps", "Coyote Bumps", "Coyote Trees"] } },
+              { n: "Jersey Cream Express", r: { b: ["Jersey Cream", "Cougar Milk", "Cougar"], k: ["Jersey Cream Wall", "Cream Cheese Ridge"] } },
+              { n: "Glacier Express", r: { g: ["Blackcomb Glacier Road"], b: ["Glacier Road"], k: ["Glacier Bowl", "Blackcomb Glacier"], d: ["Glacier Wall", "Horstman Face"] } },
+              { n: "7th Heaven Express", r: { g: ["7th Avenue"], b: ["Cloud Nine"], k: ["Xhiggy's Meadow", "7th Heaven Avenue Glades", "Arthur's Choice", "Lakeside Bowl"] } },
+              { n: "Showcase Quad / T-Bar", r: { k: ["Showcase", "Showcase Bowl", "Showcase Traverse"] } },
+              { n: "Crystal Ridge Express", r: { g: ["Crystal Road"], b: ["Crystal Glide", "Crystal Traverse", "Ridge Runner", "Ridge Run"] } },
+              { n: "Blackcomb Kids Carpet", r: { g: ["Blackcomb Kids Centre"] } }
+            ] }
+          ],
+          "Grouse Mountain": [
+            { group: "Grouse Mountain", lifts: [
+              { n: "Blue Grouse Gondola", note: "上山交通", r: {} },
+              { n: "Screaming Eagle Chair", r: { g: ["The Cut", "Centennial（下段）", "Chalet Road"], b: ["Skyline", "Paper Trail", "Blue Face", "Heaven's Sake", "Deliverance", "Grinder Tracks", "No Man's Land", "Coola's Corner", "Dogleg", "Tyee Chute"] } },
+              { n: "Olympic Express", r: { b: ["Expo", "Purgatory（下段）", "Side Cut"], k: ["Inferno", "Blazes", "Coffin", "Chimney", "Outer Limits", "Hades", "Expo Glades", "Purgatory（上段）"], d: ["Devil's Advocate"] } },
+              { n: "Peak Chair", r: { b: ["Peak", "Lower Peak", "Upper Buckhorn", "Lower Buckhorn", "Deliverance", "Grinder Tracks"], d: ["Peak Glades", "Peak Cliffs"] } },
+              { n: "Greenway Chair", r: { g: ["Paradise", "Teddy Bear Lane", "Ski Wee", "Learning Zone", "Centennial（下段）"] } },
+              { n: "Magic Carpet", r: { g: ["Learning Zone", "Ski Wee"] } },
+              { n: "Side Cut Handle Tow", r: { b: ["Side Cut"] } }
+            ] }
+          ],
+          "Cypress Mountain": [
+            { group: "Mt Strachan", lifts: [
+              { n: "Sky Quad", r: { g: ["Collins", "Panorama"], b: ["T-33", "Horizon", "Benny's", "Maelle Ricker's", "Fork", "Rainbow", "Horizon Bypass"], k: ["Upper Rainbow", "First Sun"], d: ["Top Gun"] } },
+              { n: "Eagle Express Quad", r: { b: ["Horizon", "Benny's", "Maelle Ricker's", "T-33", "Collins（下段）", "Hut Run", "Ripcord", "Humpty Dumpty", "Un Run", "Blaster", "Cat Track", "Horsefly", "Primary Power", "Webb Site"] } },
+              { n: "Raven Ridge Quad", r: { b: ["Crazy Raven", "Lower Coyote 7"], k: ["Gibsons", "Shore Glades", "Glades", "Trumpeter", "Moons", "Shoreline", "Upper Coyote 7", "Tomcat", "Alexandre Bilodeau's"] } },
+              { n: "Midway Chair", r: { b: ["Jasey Jay Anderson's", "Hutch", "Rideout", "Cat Track", "Horsefly", "Horizon Bypass"] } },
+              { n: "Easy Rider Quad", r: { g: ["Easy Rider learning slopes", "3 Bears（下段）"] } }
+            ] },
+            { group: "Black Mountain", lifts: [
+              { n: "Lions Express Quad", r: { g: ["Panorama", "3 Bears（上段）", "Windjammer", "Runway", "Shuttle", "Ski Out"], b: ["3 Bears（下段）", "Lower Bowen"], k: ["Upper Bowen", "Bowen Face"] } },
+              { n: "Magic Carpet", r: { g: ["Beginner learning area"] } }
+            ] }
+          ],
+          "Mt Seymour": [
+            { group: "Mt Seymour", lifts: [
+              { n: "Mystery Peak Express", r: { g: ["Manning"], b: ["Elevator Shaft", "Mystery Lake", "Northlands", "Pete's", "Lower Unicorn", "Sammy J", "Slingshot", "Velvet Gully", "Wonger"], k: ["Unicorn"], u: ["Mystery Glades", "Unicorn Glades"] } },
+              { n: "Lodge Chairlift 2", r: { g: ["Rookies", "Lodge Connector", "Mushroom", "Goldie Meadows", "Flower Basin"], b: ["Trapper John's", "Gun Barrel", "Backdoor", "Boomerang", "Cabin Trail", "Chuck's Place", "Crowfoot", "Earl's", "Exit 22", "Friendly Nut House", "Hang Ten", "Maverick", "Mistletoe", "Pete's", "Sammy J"] } },
+              { n: "Brockton Chairlift", r: { g: ["Brockton Gully"], k: ["Sunshine Ridge", "Cliff House", "Devil's Drop", "Looper Express", "Sterns Stairway", "Sammy's Express", "Scooter", "Nutcracker", "Noel's Flight", "Pete's Glades"] } },
+              { n: "Goldie Magic Carpet", r: { g: ["Goldie Meadows", "Mushroom"] } },
+              { n: "Wonder Carpet", r: { g: ["Goldie Meadows learning area"] } }
+            ] }
+          ]
+        };
+
+        var selectedLifts = {};
+        var selectedRuns = {};
+        var runIndex = {};
+        var currentLiftNames = [];
+
+        function buildIndex() {
+          runIndex = {};
+          currentLiftNames = [];
+          var groups = LIFT_DATA[fields.mountain.value] || [];
+          groups.forEach(function (g) {
+            g.lifts.forEach(function (lift) {
+              currentLiftNames.push(lift.n);
+              DIFF_ORDER.forEach(function (dk) {
+                (lift.r[dk] || []).forEach(function (rn) {
+                  if (!runIndex[rn]) runIndex[rn] = { diff: dk, lifts: [] };
+                  if (runIndex[rn].lifts.indexOf(lift.n) < 0) runIndex[rn].lifts.push(lift.n);
+                });
+              });
+            });
+          });
+        }
+
+        function availableRuns() {
+          var out = [], seen = {};
+          var groups = LIFT_DATA[fields.mountain.value] || [];
+          groups.forEach(function (g) {
+            g.lifts.forEach(function (lift) {
+              if (!selectedLifts[lift.n]) return;
+              DIFF_ORDER.forEach(function (dk) {
+                (lift.r[dk] || []).forEach(function (rn) {
+                  if (!seen[rn]) { seen[rn] = true; out.push(rn); }
+                });
+              });
+            });
+          });
+          return out;
+        }
+
+        function pruneRuns() {
+          var avail = {};
+          availableRuns().forEach(function (rn) { avail[rn] = true; });
+          Object.keys(selectedRuns).forEach(function (rn) {
+            if (!avail[rn]) delete selectedRuns[rn];
+          });
+        }
+
+        function buildLiftPicker() {
+          var box = $("liftPicker");
+          var groups = LIFT_DATA[fields.mountain.value];
+          if (!groups) {
+            box.innerHTML = '<p class="picker-hint">先选雪山，这里会按区域列出缆车，点选可多选。</p>';
+            return;
+          }
+          var h = "";
+          groups.forEach(function (g) {
+            h += '<div class="picker-group"><div class="picker-group-name">' + esc(g.group) + '</div><div class="chips">';
+            g.lifts.forEach(function (lift) {
+              h += '<button type="button" class="chip" data-lift="' + esc(lift.n) + '" aria-pressed="' + (selectedLifts[lift.n] ? "true" : "false") + '">' + esc(lift.n) + (lift.note ? '<span class="chip-note">' + esc(lift.note) + "</span>" : "") + "</button>";
+            });
+            h += "</div></div>";
+          });
+          box.innerHTML = h;
+        }
+
+        function buildRunPicker() {
+          var box = $("runPicker");
+          if (!fields.mountain.value) {
+            box.innerHTML = '<p class="picker-hint">先选雪山和缆车，这里会列出所选缆车能到的雪道。</p>';
+            return;
+          }
+          if (!Object.keys(selectedLifts).length) {
+            box.innerHTML = '<p class="picker-hint">先在上面点选缆车，这里会列出它能到的雪道，点选可多选。</p>';
+            return;
+          }
+          var avail = availableRuns();
+          if (!avail.length) {
+            box.innerHTML = '<p class="picker-hint">所选缆车没有对应雪道（交通/连接缆车），雪道可在下面手动填。</p>';
+            return;
+          }
+          var h = "";
+          DIFF_ORDER.forEach(function (dk) {
+            var names = avail.filter(function (rn) { return runIndex[rn] && runIndex[rn].diff === dk; });
+            if (!names.length) return;
+            h += '<div class="picker-group"><div class="picker-group-name">' + DIFF[dk].label + '</div><div class="chips">';
+            names.forEach(function (rn) {
+              h += '<button type="button" class="chip" data-run="' + esc(rn) + '" aria-pressed="' + (selectedRuns[rn] ? "true" : "false") + '"><span class="diff diff-' + dk + '">' + DIFF[dk].sym + "</span>" + esc(rn) + "</button>";
+            });
+            h += "</div></div>";
+          });
+          box.innerHTML = h;
+        }
+
+        function buildPickers() {
+          buildIndex();
+          buildLiftPicker();
+          buildRunPicker();
+        }
+
+        $("liftPicker").addEventListener("click", function (e) {
+          var btn = e.target.closest ? e.target.closest("[data-lift]") : null;
+          if (!btn) return;
+          var n = btn.getAttribute("data-lift");
+          if (selectedLifts[n]) delete selectedLifts[n]; else selectedLifts[n] = true;
+          pruneRuns();
+          buildPickers();
+          render();
+        });
+        $("runPicker").addEventListener("click", function (e) {
+          var btn = e.target.closest ? e.target.closest("[data-run]") : null;
+          if (!btn) return;
+          var n = btn.getAttribute("data-run");
+          if (selectedRuns[n]) delete selectedRuns[n]; else selectedRuns[n] = true;
+          buildRunPicker();
+          render();
+        });
+
+        function effectiveLifts() {
+          var names = [];
+          var groups = LIFT_DATA[fields.mountain.value] || [];
+          groups.forEach(function (g) {
+            g.lifts.forEach(function (lift) {
+              if (selectedLifts[lift.n]) names.push(lift.n);
+            });
+          });
+          var manual = fields.lifts.value.trim();
+          if (manual) names.push(manual);
+          return names.join(", ");
+        }
+
+        function effectiveRunsText() {
+          var lines = [];
+          var avail = availableRuns();
+          DIFF_ORDER.forEach(function (dk) {
+            var names = avail.filter(function (rn) {
+              return selectedRuns[rn] && runIndex[rn] && runIndex[rn].diff === dk;
+            });
+            if (names.length) lines.push(DIFF[dk].label + "：" + names.join(", "));
+          });
+          var manual = fields.runs.value.trim();
+          if (manual) lines.push(manual);
+          return lines.join("\n");
+        }
+
+        /* turn link/sample text values into chip selections where they match the data;
+           anything unmatched stays in the manual fields so it still shows on the report */
+        function findLiftName(tok) {
+          var t = tok.toLowerCase();
+          for (var i = 0; i < currentLiftNames.length; i++) {
+            if (currentLiftNames[i].toLowerCase() === t) return currentLiftNames[i];
+          }
+          for (var j = 0; j < currentLiftNames.length; j++) {
+            var ln = currentLiftNames[j].toLowerCase();
+            if (ln.indexOf(t) >= 0 || t.indexOf(ln) >= 0) return currentLiftNames[j];
+          }
+          return "";
+        }
+        function findRunName(tok) {
+          var t = tok.toLowerCase();
+          var keys = Object.keys(runIndex);
+          for (var i = 0; i < keys.length; i++) {
+            if (keys[i].toLowerCase() === t) return keys[i];
+          }
+          return "";
+        }
+        function absorbTextFields() {
+          buildIndex();
+          var liftTokens = fields.lifts.value.split(/[,，、]/).map(function (s) { return s.trim(); }).filter(function (s) { return s; });
+          var leftoverLifts = [];
+          liftTokens.forEach(function (tok) {
+            var m = findLiftName(tok);
+            if (m) selectedLifts[m] = true; else leftoverLifts.push(tok);
+          });
+          fields.lifts.value = leftoverLifts.join(", ");
+
+          var leftoverRuns = [];
+          fields.runs.value.split(/\r?\n/).forEach(function (line) {
+            var cleaned = line.replace(/^\s*(绿道|蓝道|黑道|双黑道|双黑|未分级)\s*[：:]\s*/, "").trim();
+            if (!cleaned) return;
+            var unmatched = [];
+            cleaned.split(/[,，、]/).map(function (s) { return s.trim(); }).filter(function (s) { return s; }).forEach(function (p) {
+              var rn = findRunName(p);
+              if (rn) {
+                selectedRuns[rn] = true;
+                var liftsFor = runIndex[rn].lifts;
+                var anyOn = liftsFor.some(function (l) { return selectedLifts[l]; });
+                if (!anyOn && liftsFor.length) selectedLifts[liftsFor[0]] = true;
+              } else {
+                unmatched.push(p);
+              }
+            });
+            if (unmatched.length) leftoverRuns.push(unmatched.join(", "));
+          });
+          fields.runs.value = leftoverRuns.join("\n");
+          pruneRuns();
+          buildPickers();
+        }
+
         Object.keys(fields).forEach(function (k) {
           fields[k].addEventListener("input", render);
           fields[k].addEventListener("change", render);
         });
+        fields.mountain.addEventListener("change", function () {
+          selectedLifts = {};
+          selectedRuns = {};
+          buildPickers();
+          render();
+        });
+        buildPickers();
+        absorbTextFields();
         render();
 
         /* opened from a submitted report link -> show the finished report */
@@ -538,6 +844,9 @@
           fields.achieve.value = "解锁 Peak 黑道，平行式陡坡滑行";
           fields.next.value = "强化陡坡平行式转弯，更多横滑降练习";
           fields.incident.value = "无事故。";
+          selectedLifts = {};
+          selectedRuns = {};
+          absorbTextFields();
           render();
           setStatus("已填入你 2026-03-28 那张示例卡，改完即可生成 PDF。");
         });
@@ -556,6 +865,9 @@
           fields.achieve.value = "";
           fields.next.value = "";
           fields.incident.value = "无事故。";
+          selectedLifts = {};
+          selectedRuns = {};
+          buildPickers();
           render();
           setStatus("");
         });
@@ -571,8 +883,9 @@
           set("lesson", fields.lesson.value.trim());
           set("student", fields.student.value.trim());
           set("sport", fields.sport.value);
-          set("lifts", fields.lifts.value.trim());
-          set("runs", fields.runs.value.trim());
+          var dd = data();
+          set("lifts", dd.lifts);
+          set("runs", dd.runs);
           set("content", fields.content.value.trim());
           set("achieve", fields.achieve.value.trim());
           set("next", fields.next.value.trim());
