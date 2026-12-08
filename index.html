@@ -324,7 +324,7 @@
     <div class="wrap">
       <header class="top">
         <h1><span class="en">Lesson Card</span> · 课程报告</h1>
-        <p>照你原来的格式填写，右边实时预览。点「提交」后报告会自动编号（LC-0001 起）并存入本机历史，首页可按学生或编号找回。</p>
+        <p>照你原来的格式填写，右边实时预览。点「提交」后报告会按雪季自动编号（26/27 雪季从 26270001 起）并存入本机历史，首页可按学生或编号找回。</p>
       </header>
 
       <section id="homeView" aria-label="我的课程报告">
@@ -339,7 +339,7 @@
           <div class="home-search">
             <label for="serialSearch">按编号查找</label>
             <div class="search-row">
-              <input type="text" id="serialSearch" placeholder="如 LC-0024 或 0024" autocomplete="off" autocapitalize="characters" />
+              <input type="text" id="serialSearch" placeholder="如 26270001、0001 或旧编号 LC-0024" autocomplete="off" autocapitalize="characters" />
               <button type="button" class="btn" id="btnSerialSearch">打开这份报告</button>
             </div>
           </div>
@@ -545,19 +545,45 @@
         var STORAGE_KEY = "lesson-card-reports-v1";
         var currentSerial = "";
         var selectedStudentKey = "";
-        var nextSerialNum = 1;
 
-        function formatSerial(n) { return "LC-" + String(n).padStart(4, "0"); }
-        function parseSerialInput(v) {
-          if (!v) return "";
-          var m = String(v).trim().toUpperCase().match(/(\d+)\s*$/);
-          if (!m) return "";
-          var n = parseInt(m[1], 10);
-          return n > 0 ? formatSerial(n) : "";
+        /* Serials are season-based: "26/27 雪季" -> prefix 2627, then a 4-digit
+           sequence within that season (26270001, 26270002, ...; 27/28 starts at
+           27280001). The season comes from the report's own season field, not the
+           calendar. Legacy LC-0001 serials stay valid and searchable. */
+        function seasonPrefix(season) {
+          var m = String(season || "").match(/(\d{2})\s*\/\s*(\d{2})/);
+          return m ? m[1] + m[2] : "2627";
+        }
+        function formatSerial(season, seq) {
+          return seasonPrefix(season) + String(seq).padStart(4, "0");
+        }
+        function isSeasonSerial(s) { return /^\d{8,}$/.test(String(s || "")); }
+        function serialSeqOf(s) {
+          var t = String(s || "").trim().toUpperCase();
+          if (isSeasonSerial(t)) return parseInt(t.slice(4), 10) || 0;
+          var m = t.match(/(\d+)\s*$/);
+          return m ? parseInt(m[1], 10) : 0;
         }
         function serialNumOf(s) {
-          var m = String(s || "").match(/(\d+)\s*$/);
-          return m ? parseInt(m[1], 10) : 0;
+          var t = String(s || "").trim().toUpperCase();
+          if (isSeasonSerial(t)) return parseInt(t, 10) || 0;
+          return serialSeqOf(t);
+        }
+        function parseSerialInput(v, seasonHint) {
+          if (v == null) return "";
+          var t = String(v).trim().toUpperCase().replace(/\s+/g, "");
+          if (!t) return "";
+          var m = t.match(/^LC-?(\d+)$/);
+          if (m) return "LC-" + String(parseInt(m[1], 10)).padStart(4, "0");
+          m = t.match(/^(\d{4})-(\d{4,})$/);
+          if (m) return m[1] + String(parseInt(m[2], 10)).padStart(4, "0");
+          if (/^\d{8,}$/.test(t)) {
+            return t.slice(0, 4) + String(parseInt(t.slice(4), 10)).padStart(4, "0");
+          }
+          if (/^\d{1,4}$/.test(t)) {
+            return formatSerial(seasonHint || fields.season.value, parseInt(t, 10));
+          }
+          return "";
         }
         function loadReports() {
           try {
@@ -568,15 +594,19 @@
             return arr.filter(function (r) { return r && r.serial; });
           } catch (e) { return []; }
         }
-        function nextNumFrom(list) {
+        function nextSerialForSeason(season, list) {
+          var prefix = seasonPrefix(season);
           var max = 0;
-          list.forEach(function (r) { max = Math.max(max, serialNumOf(r.serial)); });
-          return max + 1;
+          (list || loadReports()).forEach(function (r) {
+            var s = String(r.serial || "");
+            if (isSeasonSerial(s) && s.slice(0, 4) === prefix) {
+              max = Math.max(max, serialSeqOf(s));
+            }
+          });
+          return formatSerial(season, max + 1);
         }
-        function refreshNextSerial(list) { nextSerialNum = nextNumFrom(list || loadReports()); }
         function saveReports(list) {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-          refreshNextSerial(list);
         }
         function findReport(serial) {
           var list = loadReports();
@@ -585,14 +615,47 @@
           }
           return null;
         }
+        /* Search accepts a full new serial (26270001), a bare sequence (0001 ->
+           that sequence in the current season, falling back to other seasons and
+           then legacy LC records), or a legacy serial (LC-0024). */
+        function resolveSerialSearch(v) {
+          var t = String(v || "").trim().toUpperCase().replace(/\s+/g, "");
+          if (!t) return "";
+          if (/^\d{1,4}$/.test(t)) {
+            var seq = parseInt(t, 10);
+            var pref = seasonPrefix(fields.season.value);
+            var candidates = loadReports().filter(function (r) {
+              return serialSeqOf(r.serial) === seq;
+            });
+            if (candidates.length) {
+              candidates.sort(function (a, b) {
+                function rank(r) {
+                  var s = String(r.serial || "");
+                  if (isSeasonSerial(s) && s.slice(0, 4) === pref) return 0;
+                  if (isSeasonSerial(s)) return 1;
+                  return 2;
+                }
+                var d = rank(a) - rank(b);
+                return d !== 0 ? d : serialNumOf(b.serial) - serialNumOf(a.serial);
+              });
+              return candidates[0].serial;
+            }
+            return formatSerial(fields.season.value, seq);
+          }
+          return parseSerialInput(t, fields.season.value);
+        }
         function updateSerialInfo() {
           var el = $("serialInfo");
           if (!el) return;
-          el.textContent = currentSerial
-            ? "报告编号 " + currentSerial + "（再次提交会更新这份，不会新建编号）"
-            : "报告编号：提交后自动生成，下一号 " + formatSerial(nextSerialNum);
+          if (currentSerial) {
+            el.textContent = findReport(currentSerial)
+              ? "报告编号 " + currentSerial + "（再次提交会更新这份，不会新建编号）"
+              : "报告编号 " + currentSerial + "（点提交后存入本机历史）";
+          } else {
+            el.textContent = "报告编号：提交后自动生成，" + fields.season.value +
+              "下一号 " + nextSerialForSeason(fields.season.value);
+          }
         }
-        refreshNextSerial();
 
         /* ---------- prefill from link (Instructor Income 表格每行链接带入) ---------- */
         function applyParams() {
@@ -664,7 +727,7 @@
 
           var serialParam = get("serial");
           if (serialParam) {
-            var parsedSerial = parseSerialInput(serialParam);
+            var parsedSerial = resolveSerialSearch(serialParam);
             if (parsedSerial) currentSerial = parsedSerial;
           }
 
@@ -731,7 +794,8 @@
             achieve: fields.achieve.value.trim(),
             next: fields.next.value.trim(),
             incident: fields.incident.value.trim(),
-            serial: currentSerial
+            serial: currentSerial,
+            nextSerial: currentSerial ? "" : nextSerialForSeason(fields.season.value)
           };
         }
 
@@ -759,7 +823,7 @@
           if (d.duration) ctx.push(esc(d.duration));
           if (ctx.length) h += '<div class="p-context">' + ctx.join(" &nbsp;·&nbsp; ") + "</div>";
           if (d.serial) h += '<div><span class="p-serial">' + esc(d.serial) + "</span></div>";
-          else h += '<div><span class="p-serial pending">编号：提交后自动生成</span></div>';
+          else h += '<div><span class="p-serial pending">编号：提交后自动生成' + (d.nextSerial ? " · 下一号 " + esc(d.nextSerial) : "") + "</span></div>";
           h += "</div>";
 
           h += '<div class="p-sec"><p><span class="lbl">使用缆车：</span>' + valOrEmpty(d.lifts) + "</p></div>";
@@ -1079,23 +1143,33 @@
           });
           fields.lifts.value = leftoverLifts.join(", ");
 
+          /* A line from a link is only turned into chip selections when every run
+             on it matches the data and (if lifts were given explicitly) is served
+             by one of those lifts. Otherwise the whole line stays as manual text
+             exactly as written -- explicit lifts are never silently added to, and
+             runs like Wishbone that aren't in the data are never dropped. */
+          var hadExplicitLifts = Object.keys(selectedLifts).length > 0;
           var leftoverRuns = [];
           fields.runs.value.split(/\r?\n/).forEach(function (line) {
             var cleaned = line.replace(/^\s*(绿道|蓝道|黑道|双黑道|双黑|未分级)\s*[：:]\s*/, "").trim();
             if (!cleaned) return;
-            var unmatched = [];
-            cleaned.split(/[,，、]/).map(function (s) { return s.trim(); }).filter(function (s) { return s; }).forEach(function (p) {
-              var rn = findRunName(p);
-              if (rn) {
+            var tokens = cleaned.split(/[,，、]/).map(function (s) { return s.trim(); }).filter(function (s) { return s; });
+            var matched = tokens.map(function (p) { return findRunName(p); });
+            var allAbsorbable = matched.every(function (rn) {
+              if (!rn) return false;
+              if (!hadExplicitLifts) return true;
+              return runIndex[rn].lifts.some(function (l) { return selectedLifts[l]; });
+            });
+            if (allAbsorbable) {
+              matched.forEach(function (rn) {
                 selectedRuns[rn] = true;
                 var liftsFor = runIndex[rn].lifts;
                 var anyOn = liftsFor.some(function (l) { return selectedLifts[l]; });
                 if (!anyOn && liftsFor.length) selectedLifts[liftsFor[0]] = true;
-              } else {
-                unmatched.push(p);
-              }
-            });
-            if (unmatched.length) leftoverRuns.push(unmatched.join(", "));
+              });
+            } else {
+              leftoverRuns.push(line.trim());
+            }
           });
           fields.runs.value = leftoverRuns.join("\n");
           pruneRuns();
@@ -1119,7 +1193,7 @@
 
         /* Opening the page plain -> home. A link carrying fields (e.g. from the
            income sheet) goes straight to the form; report=1 shows the finished
-           report; a bare ?serial=LC-0024 opens that saved report directly. */
+           report; a bare ?serial=26270001 opens that saved report directly. */
         try {
           var qs0 = window.location.search || "";
           if (!qs0 && window.location.hash.indexOf("=") > 0) qs0 = "?" + window.location.hash.slice(1);
@@ -1203,7 +1277,6 @@
 
         function renderHome() {
           var list = loadReports();
-          refreshNextSerial(list);
 
           var groups = {};
           var order = [];
@@ -1217,8 +1290,8 @@
           });
 
           $("homeStats").textContent = list.length
-            ? "共 " + list.length + " 份报告 · " + order.length + " 位学生 · 下一份编号 " + formatSerial(nextSerialNum)
-            : "还没有存下来的报告 · 下一份编号 " + formatSerial(nextSerialNum);
+            ? "共 " + list.length + " 份报告 · " + order.length + " 位学生 · 下一份编号（" + fields.season.value + "）" + nextSerialForSeason(fields.season.value, list)
+            : "还没有存下来的报告 · 下一份编号（" + fields.season.value + "）" + nextSerialForSeason(fields.season.value, list);
 
           var dl = $("studentList");
           dl.innerHTML = order
@@ -1295,7 +1368,7 @@
               if (list[i].serial === currentSerial) { idx = i; break; }
             }
           }
-          var serial = currentSerial || formatSerial(nextNumFrom(list));
+          var serial = currentSerial || nextSerialForSeason(fields.season.value, list);
           var rec = recordFromForm(serial, idx >= 0 ? list[idx] : null);
           if (idx >= 0) list[idx] = rec; else list.push(rec);
           saveReports(list);
@@ -1383,9 +1456,9 @@
         });
 
         function searchBySerial() {
-          var serial = parseSerialInput($("serialSearch").value);
+          var serial = resolveSerialSearch($("serialSearch").value);
           if (!serial) {
-            setHomeStatus("请输入编号，如 LC-0024 或 0024。", true);
+            setHomeStatus("请输入编号，如 26270001、0001 或旧编号 LC-0024。", true);
             return;
           }
           var rec = findReport(serial);
@@ -1449,7 +1522,7 @@
             var added = 0, updated = 0, skipped = 0;
             incoming.forEach(function (r) {
               if (!r) { skipped++; return; }
-              var serial = parseSerialInput(r.serial || r.id || "");
+              var serial = parseSerialInput(r.serial || r.id || "", r.season || "");
               if (!serial) { skipped++; return; }
               var rec = {
                 serial: serial,
@@ -1550,7 +1623,7 @@
             persistCurrentReport();
           } catch (e) {
             saved = false;
-            if (!currentSerial) currentSerial = formatSerial(nextSerialNum);
+            if (!currentSerial) currentSerial = nextSerialForSeason(fields.season.value);
           }
           try { history.replaceState(null, "", "?" + buildParams(true)); } catch (e) {}
           showReport();
