@@ -282,18 +282,11 @@
       .home-backup .note { font-size: .84rem; color: var(--ink-soft); margin: 0 0 10px; }
       .backup-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
-      /* serial number printed on the paper card */
-      .paper .p-serial {
-        display: inline-block; margin-top: 10px; padding: 2px 14px;
-        border: 1.5px solid var(--stamp); border-radius: 3px; color: var(--stamp);
+      /* serial number: small print at the very bottom of the paper card */
+      .paper .p-serial-foot {
+        margin-top: 14px; text-align: right;
+        color: var(--paper-soft); font-size: .72rem; letter-spacing: .08em;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-weight: 700; letter-spacing: .14em; font-size: .98rem;
-        transform: rotate(-1deg);
-      }
-      .paper .p-serial.pending {
-        border-style: dashed; border-color: #b8b09a; color: var(--paper-soft);
-        font-family: -apple-system, "PingFang SC", sans-serif;
-        font-weight: 600; letter-spacing: .02em; font-size: .82rem; transform: none;
       }
 
       /* off-screen sheet used only for image rendering */
@@ -822,8 +815,6 @@
           if (d.mountain) ctx.push(esc(d.mountain));
           if (d.duration) ctx.push(esc(d.duration));
           if (ctx.length) h += '<div class="p-context">' + ctx.join(" &nbsp;·&nbsp; ") + "</div>";
-          if (d.serial) h += '<div><span class="p-serial">' + esc(d.serial) + "</span></div>";
-          else h += '<div><span class="p-serial pending">编号：提交后自动生成' + (d.nextSerial ? " · 下一号 " + esc(d.nextSerial) : "") + "</span></div>";
           h += "</div>";
 
           h += '<div class="p-sec"><p><span class="lbl">使用缆车：</span>' + valOrEmpty(d.lifts) + "</p></div>";
@@ -854,6 +845,8 @@
             h += '<div class="stamp">无事故</div>';
           }
           h += "</div>";
+          if (d.serial) h += '<div class="p-serial-foot">编号 ' + esc(d.serial) + "</div>";
+          else h += '<div class="p-serial-foot">编号：提交后自动生成' + (d.nextSerial ? " · 下一号 " + esc(d.nextSerial) : "") + "</div>";
           h += "</div>";
           return h;
         }
